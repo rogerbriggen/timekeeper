@@ -1,0 +1,48 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject IPlatform Platform
+@inject SyncService Sync
+@inject NavigationManager Navigation
+@inject IStringLocalizer<Texts> L
+
+<div class="shell">
+    <nav class="tabs" aria-label="@L["MainNavigation"]">
+        <a href="" aria-current="@(IsTime ? "page" : null)"><span aria-hidden="true">◷</span>@L["NavTime"]</a>
+        <a href="export" aria-current="@(Path == "export" ? "page" : null)"><span aria-hidden="true">⇩</span>@L["NavExport"]</a>
+        <a href="settings" aria-current="@(Path == "settings" ? "page" : null)"><span aria-hidden="true">⚙</span>@L["NavSettings"]</a>
+    </nav>
+    <main>
+        @if (Platform.IsUpdateAvailable)
+        {
+            <div class="banner" role="status">
+                <span>@L["UpdateAvailable"]</span>
+                <button type="button" class="button primary" @onclick="Platform.ApplyUpdateAsync">@L["Reload"]</button>
+            </div>
+        }
+        @Body
+    </main>
+    <ToastHost />
+</div>
+
+@code {
+    private string Path => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+
+    private bool IsTime => Path.Split('/')[0] is "" or "day" or "week" or "month";
+
+    protected override void OnInitialized()
+    {
+        Platform.UpdateAvailable += Refresh;
+        Navigation.LocationChanged += OnLocationChanged;
+        Sync.Start();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => Refresh();
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Platform.UpdateAvailable -= Refresh;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

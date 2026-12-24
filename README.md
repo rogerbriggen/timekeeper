@@ -1,2 +1,145 @@
-# timekeeper
-Can be used to track your time... usually for work
+# Timekeeper
+
+Track your working time with timestamps, manually entered hours, or both. Timekeeper is a Blazor WebAssembly app
+which works offline and can be installed as a PWA on iPhone, Windows and everywhere else a current browser runs.
+An optional ASP.NET Core backend keeps several devices in sync.
+
+- **Stamp with one button.** The timestamps of a day are paired in/out alternately, and an open one keeps running.
+- **Add hours directly**, positive or negative, for example `-0:30` for a break.
+- **Day, week and month view** with worked time, target and difference to the workday.
+- **Offline first.** All data is stored on the device (IndexedDB); sync runs in the background.
+- **Export** as Excel, CSV or JSON.
+- **Links and shortcuts** to add a timestamp automatically, also as an inactive one which you confirm later.
+- **German and English**, light and dark.
+
+The requirements are in [Specification.md](Specification.md), the design is explained in [docs/Architecture.md](docs/Architecture.md).
+
+## Quick start
+
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+
+```powershell
+dotnet user-secrets set Timekeeper:ApiKey "<at least 16 characters>" --project src/Timekeeper.Server
+dotnet run --project src/Timekeeper.Server
+```
+
+Open <http://localhost:5080>. The server provides both the app and the API. The API key is only needed for sync.
+Offline support is active only in a published build, not with `dotnet run`.
+
+## Run with Docker
+
+```powershell
+$env:TIMEKEEPER_API_KEY = "<at least 16 characters>"
+docker compose up -d --build
+```
+
+The app is then available on port 8080, the database is in the volume `timekeeper-data`. You can also put the
+variables into a `.env` file next to `compose.yaml`.
+
+**HTTPS is required** for installation, offline use and the clipboard on every device except `localhost`. Put a reverse
+proxy with a certificate in front (for example Caddy, Traefik or nginx) and set `TIMEKEEPER_FORWARDED_HEADERS=true`.
+
+### Server configuration
+
+Settings can come from `appsettings.json`, from environment variables (`Timekeeper__ApiKey`) or from user secrets.
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `Timekeeper:ApiKey` | empty | Key for the API, at least 16 printable ASCII characters. If empty, the app is served but every API call is rejected. |
+| `Timekeeper:UserId` | `default` | User to whom the data of this key belongs. |
+| `Timekeeper:TimeZone` | `Europe/Zurich` | Time zone for timestamps which the server creates itself. |
+| `Timekeeper:DatabasePath` | `data/timekeeper.db` | SQLite file; in Docker `/data/timekeeper.db`. |
+| `Timekeeper:AllowedOrigins` | empty | Origins allowed by CORS, needed only if the app is hosted separately from the server. |
+
+### Backup and restore
+
+Stop the server and copy the database file together with the `-wal` and `-shm` files, if there are any. After restoring
+an older copy, give the data set a new id, so that all devices upload their entries again instead of missing some:
+
+```sql
+UPDATE Users SET DatasetId = upper(
+  hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' ||
+  hex(randomblob(2)) || '-' || hex(randomblob(6)));
+```
+
+## Host the app without a backend
+
+The app also works as a purely static site without sync:
+
+```powershell
+dotnet publish src/Timekeeper.Web -c Release -o publish
+```
+
+Serve `publish/wwwroot` at the root of a domain, and answer unknown paths with `index.html`.
+
+## Install as an app
+
+- **iPhone / iPad:** open the address in Safari, then *Share* → *Add to Home Screen*.
+- **Windows:** open the address in Edge or Chrome and choose *Install* in the address bar.
+
+Then turn on sync under *Settings* and enter the API key. Leave the server address empty if the server also provides the app.
+
+## Links and shortcuts
+
+| Link | Effect |
+|------|--------|
+| `/add` | Adds the current time. |
+| `/add?time=08:15` | Adds 08:15 today. |
+| `/add?date=2026-12-24&time=08:15&note=Office` | Adds a specific timestamp with a note. |
+| `/add?inactive=true` | Adds an inactive timestamp; can be combined with the other parameters. |
+
+The app opens the day afterwards and offers to undo. Reloading or going back does not add a second timestamp.
+
+### iPhone Shortcuts
+
+On iOS a link opens Safari, whose storage is separate from the installed app. A shortcut should therefore call the
+backend directly; the app receives the timestamp with the next sync:
+
+1. Add the action *Get Contents of URL* with `https://<your server>/api/v1/stamps`.
+2. Set the method to `POST`.
+3. Add the header `X-Api-Key` with your key.
+4. Optionally add a JSON body: `{ "time": "2026-12-24T08:15:00+01:00", "note": "Office" }`. Both are optional; the time needs a UTC offset.
+   With `"inactive": true` the timestamp is inactive.
+
+The shortcut can be started from the Home Screen, with Siri, or by an automation, for example when you arrive at work.
+
+The same call in PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:5080/api/v1/stamps" -Headers @{ "X-Api-Key" = "<key>" }
+```
+
+### Inactive timestamps, for example with geofencing
+
+An automation which runs when you arrive or leave is often a few minutes off. Let it send inactive timestamps: they are
+shown on the day as an orientation, but do not count and do not shift the in/out pairs. In the app you either activate
+one with the time that was sent, or open it and set the time yourself.
+
+In the shortcut, set the request body to JSON and add the field `inactive` of type Boolean with the value true.
+
+## How time is calculated
+
+- Days are strictly separate. If you work past midnight, add timestamps at 23:59 and 00:00.
+- An open last timestamp counts until now if it is today. On a past day it counts zero and the day is marked as incomplete.
+- The target of a week or month includes only days which are due: neither future days nor days before your first entry.
+- The workday settings also apply to past days. They are stored per device and are not synced.
+- If the same entry was changed on two devices, the later change wins.
+
+## Development
+
+| Project | Content |
+|---------|---------|
+| `src/Timekeeper.Core` | Model, calculation, export, sync client |
+| `src/Timekeeper.UI` | Pages and components, independent of the host (reusable for .NET MAUI) |
+| `src/Timekeeper.Web` | PWA host: IndexedDB, service worker, manifest |
+| `src/Timekeeper.Server` | API, SQLite database, serves the app |
+
+Run all tests:
+
+```powershell
+dotnet test Timekeeper.slnx
+```
+
+## License
+
+See [LICENSE](LICENSE).

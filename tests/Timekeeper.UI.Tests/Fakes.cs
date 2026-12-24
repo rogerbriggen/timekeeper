@@ -1,0 +1,164 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Components;
+using Timekeeper.Core.Model;
+using Timekeeper.Core.Storage;
+using Timekeeper.Core.Sync;
+using Timekeeper.UI.Platform;
+
+namespace Timekeeper.UI.Tests;
+
+internal sealed class FakeStore : IEntryStore, ISettingsStore
+{
+    private readonly Dictionary<Guid, StoredEntry> _entries = [];
+    private SyncState? _state;
+
+    public AppSettings Settings { get; set; } = new();
+
+    public bool Fails { get; set; }
+
+    /// <summary>Lets a test change the store between reading and writing an entry.</summary>
+    public Action? BeforeReplace { get; set; }
+
+    /// <summary>Makes loading and saving settings asynchronous, so that calls can overlap.</summary>
+    public bool SlowSettings { get; set; }
+
+    public IReadOnlyList<TimeEntry> All => [.. _entries.Values.Select(s => s.Entry)];
+
+    public IReadOnlyList<TimeEntry> Active => [.. All.Where(e => !e.IsDeleted)];
+
+    public Task<IReadOnlyList<TimeEntry>> GetRangeAsync(DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<TimeEntry>>([.. All.Where(e => e.Date >= from && e.Date <= to)]);
+
+    public Task<TimeEntry?> GetAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(_entries.GetValueOrDefault(id)?.Entry);
+
+    public Task<DateOnly?> GetFirstDateAsync(CancellationToken ct = default) =>
+        Task.FromResult(Active.Where(e => !e.IsInactive).Min(e => (DateOnly?)e.Date));
+
+    public Task PutLocalAsync(TimeEntry entry, CancellationToken ct = default)
+    {
+        _entries[entry.Id] = new StoredEntry(entry, true);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> TryReplaceLocalAsync(TimeEntry entry, DateTimeOffset expectedModifiedAt, CancellationToken ct = default)
+    {
+        BeforeReplace?.Invoke();
+        if (_entries.GetValueOrDefault(entry.Id)?.Entry.ModifiedAt != expectedModifiedAt)
+        {
+            return Task.FromResult(false);
+        }
+
+        _entries[entry.Id] = new StoredEntry(entry, true);
+        return Task.FromResult(true);
+    }
+
+    public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default) =>
+        Fails
+            ? throw new InvalidOperationException("The storage is broken.")
+            : Task.FromResult<IReadOnlyList<TimeEntry>>([.. _entries.Values.Where(s => s.IsDirty).Select(s => s.Entry).Take(max)]);
+
+    public Task ApplySyncAsync(IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState state, CancellationToken ct = default)
+    {
+        foreach (var entry in pushed.Concat(received))
+        {
+            _entries[entry.Id] = new StoredEntry(entry, false);
+        }
+
+        _state = state;
+        return Task.CompletedTask;
+    }
+
+    public Task<SyncState?> GetSyncStateAsync(CancellationToken ct = default) => Task.FromResult(_state);
+
+    public Task ResetSyncAsync(SyncState state, CancellationToken ct = default)
+    {
+        _state = state;
+        return Task.CompletedTask;
+    }
+
+    public async Task<AppSettings> LoadAsync(CancellationToken ct = default)
+    {
+        var settings = Settings;
+        if (SlowSettings)
+        {
+            await Task.Delay(20, ct);
+        }
+
+        return settings;
+    }
+
+    public async Task SaveAsync(AppSettings settings, CancellationToken ct = default)
+    {
+        if (SlowSettings)
+        {
+            await Task.Delay(20, ct);
+        }
+
+        Settings = settings;
+    }
+}
+
+internal sealed class FakePlatform : IPlatform
+{
+    public string AppUrl => "https://time.example/";
+
+    public event Action? Resumed;
+
+    public event Action? UpdateAvailable;
+
+    public bool IsUpdateAvailable { get; private set; }
+
+    public List<string> SavedFiles { get; } = [];
+
+    public void Resume() => Resumed?.Invoke();
+
+    public void OfferUpdate()
+    {
+        IsUpdateAvailable = true;
+        UpdateAvailable?.Invoke();
+    }
+
+    public Task ApplyUpdateAsync() => Task.CompletedTask;
+
+    public Task SaveFileAsync(string fileName, string contentType, byte[] content)
+    {
+        SavedFiles.Add(fileName);
+        return Task.CompletedTask;
+    }
+
+    public Task CopyTextAsync(string text) => Task.CompletedTask;
+
+    public Task ReloadAsync() => Task.CompletedTask;
+
+    public Task ShowModalAsync(ElementReference dialog) => Task.CompletedTask;
+
+    public Task CloseModalAsync(ElementReference dialog) => Task.CompletedTask;
+}
+
+internal sealed class FakeBackend : HttpMessageHandler
+{
+    private readonly Guid _dataset = Guid.NewGuid();
+
+    public int Requests { get; private set; }
+
+    public bool Unreachable { get; set; }
+
+    public List<TimeEntry> Changes { get; } = [];
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Requests++;
+        if (Unreachable)
+        {
+            throw new HttpRequestException("unreachable");
+        }
+
+        var response = new SyncResponse(_dataset, false, Changes.Count, false, [.. Changes]);
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(response, CoreJsonContext.Default.SyncResponse),
+        });
+    }
+}

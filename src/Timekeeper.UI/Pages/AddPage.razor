@@ -1,0 +1,65 @@
+@page "/add"
+@inject EntryService Entries
+@inject ToastService Toasts
+@inject NavigationManager Navigation
+@inject IStringLocalizer<Texts> L
+
+<PageTitle>@L["AddTimestamp"] – Timekeeper</PageTitle>
+
+<h1 tabindex="-1">@L["AddTimestamp"]</h1>
+
+@if (_error is not null)
+{
+    <p class="error" role="alert">@_error</p>
+    <p>@L["NothingAdded"]</p>
+    <p><a class="button primary" href="">@L["GoToToday"]</a></p>
+}
+else
+{
+    <p>@L["Adding"]</p>
+}
+
+@code {
+    private string? _error;
+
+    [SupplyParameterFromQuery(Name = "date")] public string? Date { get; set; }
+
+    [SupplyParameterFromQuery(Name = "time")] public string? Time { get; set; }
+
+    [SupplyParameterFromQuery(Name = "note")] public string? Note { get; set; }
+
+    [SupplyParameterFromQuery(Name = "inactive")] public string? Inactive { get; set; }
+
+    // OnInitialized runs once per instance, so a re-render cannot add a second timestamp.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AddRequest.TryParse(Date, Time, Note, Inactive, Entries.Today, out var request) is { } error)
+        {
+            _error = L[$"Add{error}"];
+            return;
+        }
+
+        TimeEntry entry;
+        try
+        {
+            entry = request is { Date: { } date, Time: { } time }
+                ? await Entries.AddTimestampAsync(date, time, request.Note, request.Inactive)
+                : await Entries.StampNowAsync(request!.Note, request.Inactive);
+        }
+        catch (Exception)
+        {
+            _error = L["ErrorSave"];
+            return;
+        }
+
+        var entries = Entries;
+        var key = entry.IsInactive ? "StampedInactive" : "Stamped";
+        var message = entry.Date == entries.Today
+            ? L[key, Format.Time(entry)]
+            : L[$"{key}OnDay", Format.ShortDate(entry.Date), Format.Time(entry)];
+        Toasts.Show(message, L["Undo"], () => entries.DeleteAsync(entry.Id));
+
+        // Replacing the history entry keeps reload and back from adding another timestamp.
+        Navigation.NavigateTo(entry.Date == entries.Today ? "" : $"day/{Format.Iso(entry.Date)}", replace: true);
+    }
+}

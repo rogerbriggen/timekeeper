@@ -1,0 +1,46 @@
+@inject IStringLocalizer<Texts> L
+
+<table class="days">
+    <thead>
+        <tr>
+            <th scope="col">@L["Date"]</th>
+            <th scope="col">@L["Worked"]</th>
+            <th scope="col">@L["Target"]</th>
+            <th scope="col">@L["DifferenceShort"]</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var day in Days)
+        {
+            <tr @key="day.Date" class="@RowClass(day)">
+                <th scope="row">
+                    <a href="day/@Format.Iso(day.Date)">
+                        <span>@Format.Weekday(day.Date) @(LongDates ? Format.ShortDate(day.Date) : day.Date.Day.ToString(CultureInfo.CurrentCulture) + ".")</span>
+                        @if (day.State != DayState.Complete)
+                        {
+                            <small class="state @day.State.ToString().ToLowerInvariant()">@L[$"State{day.State}"]</small>
+                        }
+                        @if (day.Inactive.Count > 0)
+                        {
+                            <small class="inactive-count">@L["InactiveCount", day.Inactive.Count]</small>
+                        }
+                    </a>
+                </th>
+                <td class="worked">@DurationFormat.Format(day.WorkedMinutes)</td>
+                <td class="target">@DurationFormat.Format(day.TargetMinutes)</td>
+                <td><Difference Minutes="day.DifferenceMinutes" /></td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DaySummary> Days { get; set; } = [];
+
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    [Parameter] public bool LongDates { get; set; }
+
+    private string RowClass(DaySummary day) =>
+        day.Date == Today ? "today" : day is { TargetMinutes: 0, Entries.Count: 0 } ? "free" : "";
+}

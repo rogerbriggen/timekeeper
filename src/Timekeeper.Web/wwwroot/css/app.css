@@ -1,0 +1,40 @@
+/* Only what belongs to the browser host; the app styles are in Timekeeper.UI. */
+
+.loading {
+    width: 3rem;
+    height: 3rem;
+    margin: 30vh auto;
+    border: 4px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(1turn); } }
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--toast-bg);
+    color: var(--toast-text);
+}
+
+#blazor-error-ui .reload { color: var(--toast-action); display: inline-flex; align-items: center; min-height: 44px; }
+
+#blazor-error-ui .dismiss {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.5rem;
+    cursor: pointer;
+}

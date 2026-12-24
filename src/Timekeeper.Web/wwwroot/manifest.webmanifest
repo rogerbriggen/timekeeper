@@ -1,0 +1,24 @@
+{
+  "name": "Timekeeper",
+  "short_name": "Timekeeper",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#1f56c4",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icons/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "icons/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Stamp now / Jetzt stempeln",
+      "short_name": "Stamp",
+      "url": "./add",
+      "icons": [ { "src": "icons/icon-192.png", "type": "image/png", "sizes": "192x192" } ]
+    }
+  ]
+}

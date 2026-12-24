@@ -1,0 +1,179 @@
+using Microsoft.Extensions.Logging;
+using Timekeeper.Core.Sync;
+using Timekeeper.UI.Platform;
+
+namespace Timekeeper.UI.Services;
+
+/// <summary>Runs the synchronization in the background. It never throws into the UI.</summary>
+public sealed class SyncService : IDisposable
+{
+    public static readonly TimeSpan Debounce = TimeSpan.FromSeconds(2);
+
+    private readonly SyncClient _client;
+    private readonly SettingsService _settings;
+    private readonly IPlatform _platform;
+    private readonly TimeProvider _time;
+    private readonly ILogger<SyncService> _logger;
+    private readonly CancellationTokenSource _disposed = new();
+    private readonly Lock _lock = new();
+    private ITimer? _debounce;
+    private Task? _running;
+    private bool _again;
+    private bool _started;
+
+    public SyncService(SyncClient client, SettingsService settings, IPlatform platform, TimeProvider time, ILogger<SyncService> logger)
+    {
+        _client = client;
+        _settings = settings;
+        _platform = platform;
+        _time = time;
+        _logger = logger;
+    }
+
+    public bool IsRunning { get; private set; }
+
+    /// <summary>Result of the last attempt; null before the first one.</summary>
+    public SyncResult? LastResult { get; private set; }
+
+    /// <summary>True if the last attempt failed for a local reason, for example the storage.</summary>
+    public bool HasFailed { get; private set; }
+
+    public DateTimeOffset? LastSuccess { get; private set; }
+
+    public event Action? StateChanged;
+
+    /// <summary>Raised when entries were received from the backend.</summary>
+    public event Action? Changed;
+
+    /// <summary>Syncs once and then whenever the app is resumed. Further calls do nothing.</summary>
+    public void Start()
+    {
+        if (_started)
+        {
+            return;
+        }
+
+        _started = true;
+        _platform.Resumed += OnResumed;
+        _ = SyncNowAsync();
+    }
+
+    /// <summary>Syncs shortly, so that several changes in a row lead to one run.</summary>
+    public void RequestSync()
+    {
+        lock (_lock)
+        {
+            if (_disposed.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _debounce ??= _time.CreateTimer(_ => _ = SyncNowAsync(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _debounce.Change(Debounce, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    public Task SyncNowAsync()
+    {
+        lock (_lock)
+        {
+            if (_running is { IsCompleted: false })
+            {
+                _again = true;
+                return _running;
+            }
+
+            return _running = RunAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        _platform.Resumed -= OnResumed;
+        lock (_lock)
+        {
+            _disposed.Cancel();
+            _debounce?.Dispose();
+        }
+    }
+
+    private void OnResumed() => _ = SyncNowAsync();
+
+    private async Task RunAsync()
+    {
+        // Lets SyncNowAsync store the task before anything can call back into it.
+        await Task.Yield();
+
+        while (true)
+        {
+            await SyncOnceAsync();
+            lock (_lock)
+            {
+                if (!_again || _disposed.IsCancellationRequested)
+                {
+                    _running = null;
+                    return;
+                }
+
+                _again = false;
+            }
+        }
+    }
+
+    private async Task SyncOnceAsync()
+    {
+        var received = 0;
+        try
+        {
+            var settings = (await _settings.GetAsync()).Sync;
+            if (!settings.Enabled)
+            {
+                LastResult = new SyncResult(SyncStatus.NotConfigured, 0, 0);
+                HasFailed = false;
+                Raise(StateChanged);
+                return;
+            }
+
+            IsRunning = true;
+            Raise(StateChanged);
+
+            var result = await _client.SyncAsync(settings, _disposed.Token);
+            received = result.Received;
+            LastResult = result;
+            HasFailed = false;
+            if (result.Status == SyncStatus.Success)
+            {
+                LastSuccess = _time.GetUtcNow();
+            }
+        }
+        catch (OperationCanceledException) when (_disposed.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Synchronization failed.");
+            HasFailed = true;
+        }
+
+        IsRunning = false;
+        if (received > 0)
+        {
+            Raise(Changed);
+        }
+
+        Raise(StateChanged);
+    }
+
+    private void Raise(Action? handlers)
+    {
+        try
+        {
+            handlers?.Invoke();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "A synchronization event handler failed.");
+        }
+    }
+}

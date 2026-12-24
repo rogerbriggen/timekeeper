@@ -1,0 +1,49 @@
+@page "/month/{DateText}"
+@inherits LiveComponent
+@inject IStringLocalizer<Texts> L
+
+<PageTitle>@L["View_month"] – Timekeeper</PageTitle>
+
+@if (_month is { } month)
+{
+    <PeriodNav Current="month" Date="_date" Today="_today" Title="@Format.Month(month.From)" />
+
+    <Totals Period="month" Label="@L["MonthTotal"]" />
+
+    @foreach (var week in Weeks(month))
+    {
+        var number = ISOWeek.GetWeekOfYear(week.From.ToDateTime(default));
+        <section class="month-week" @key="week.From">
+            <h2><a href="week/@Format.Iso(week.From)">@L["WeekNumber", number]</a></h2>
+            <DayList Days="week.Days" Today="_today" />
+            <p class="week-total">
+                <span>@L["WeekTotal"]</span>
+                <span class="num"><span class="visually-hidden">@L["Worked"] </span>@DurationFormat.Format(week.WorkedMinutes)</span>
+                <span class="num"><span class="visually-hidden">@L["Target"] </span>@DurationFormat.Format(week.DueTargetMinutes)</span>
+                <Difference Minutes="@(week.Days.Any(d => d.IsDue) ? week.DifferenceMinutes : null)" />
+            </p>
+        </section>
+    }
+}
+
+@code {
+    private PeriodSummary? _month;
+    private DateOnly _date;
+    private DateOnly _today;
+
+    [Parameter] public string? DateText { get; set; }
+
+    protected override async Task<Action> FetchAsync()
+    {
+        var today = Entries.Today;
+        var date = Format.TryParseDate(DateText, out var parsed) ? parsed : today;
+        var (from, to) = Periods.Month(date);
+        var data = await Entries.LoadAsync(from, to);
+        return () => (_month, _date, _today) = (data.Summary, date, today);
+    }
+
+    // The parts of the weeks which lie in this month.
+    private static IEnumerable<PeriodSummary> Weeks(PeriodSummary month) => month.Days
+        .GroupBy(d => Periods.Week(d.Date).From)
+        .Select(g => new PeriodSummary { From = g.First().Date, To = g.Last().Date, Days = [.. g] });
+}

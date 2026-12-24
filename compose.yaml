@@ -1,0 +1,17 @@
+services:
+  timekeeper:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # From the environment or a .env file. At least 16 characters; without it every API call is rejected.
+      Timekeeper__ApiKey: ${TIMEKEEPER_API_KEY:-}
+      Timekeeper__TimeZone: ${TIMEKEEPER_TIMEZONE:-Europe/Zurich}
+      # Set to true behind a reverse proxy which terminates TLS.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: ${TIMEKEEPER_FORWARDED_HEADERS:-false}
+    volumes:
+      - timekeeper-data:/data
+
+volumes:
+  timekeeper-data:

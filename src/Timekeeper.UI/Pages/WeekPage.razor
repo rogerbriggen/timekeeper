@@ -1,0 +1,32 @@
+@page "/week/{DateText}"
+@inherits LiveComponent
+@inject IStringLocalizer<Texts> L
+
+<PageTitle>@L["View_week"] – Timekeeper</PageTitle>
+
+@if (_week is { } week)
+{
+    <PeriodNav Current="week" Date="_date" Today="_today"
+               Title="@L["WeekTitle", ISOWeek.GetWeekOfYear(week.From.ToDateTime(default)), Format.ShortDate(week.From), Format.ShortDate(week.To)]" />
+
+    <Totals Period="week" Label="@L["WeekTotal"]" />
+
+    <DayList Days="week.Days" Today="_today" LongDates="true" />
+}
+
+@code {
+    private PeriodSummary? _week;
+    private DateOnly _date;
+    private DateOnly _today;
+
+    [Parameter] public string? DateText { get; set; }
+
+    protected override async Task<Action> FetchAsync()
+    {
+        var today = Entries.Today;
+        var date = Format.TryParseDate(DateText, out var parsed) ? parsed : today;
+        var (from, to) = Periods.Week(date);
+        var data = await Entries.LoadAsync(from, to);
+        return () => (_week, _date, _today) = (data.Summary, date, today);
+    }
+}

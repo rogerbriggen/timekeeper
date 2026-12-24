@@ -1,0 +1,112 @@
+@page "/export"
+@inject ExportService Exporter
+@inject EntryService Entries
+@inject IStringLocalizer<Texts> L
+
+<PageTitle>@L["NavExport"] – Timekeeper</PageTitle>
+
+<h1 tabindex="-1">@L["NavExport"]</h1>
+
+<form class="card" @onsubmit="ExportAsync" novalidate>
+    <div class="chips" role="group" aria-label="@L["Presets"]">
+        @foreach (var preset in Presets)
+        {
+            <button type="button" class="chip preset" aria-pressed="@(IsSelected(preset) ? "true" : "false")" @onclick="() => Apply(preset)">@L[$"Preset{preset}"]</button>
+        }
+    </div>
+    <label>
+        <span>@L["From"]</span>
+        <input type="date" name="from" value="@_from" @onchange="e => _from = e.Value as string ?? string.Empty" />
+    </label>
+    <label>
+        <span>@L["To"]</span>
+        <input type="date" name="to" value="@_to" @onchange="e => _to = e.Value as string ?? string.Empty" />
+    </label>
+    <fieldset class="segmented">
+        <legend>@L["FileFormat"]</legend>
+        @foreach (var format in Enum.GetValues<ExportFormat>())
+        {
+            <label><input type="radio" name="format" value="@format" checked="@(format == _format)" @onchange="() => _format = format" /><span>@(format == ExportFormat.Csv ? "CSV" : format == ExportFormat.Json ? "JSON" : "Excel")</span></label>
+        }
+    </fieldset>
+
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+    @if (_done is not null)
+    {
+        <p class="success" role="status">@L["Exported", _done]</p>
+    }
+
+    <button type="submit" class="button primary" disabled="@_busy">@L["ExportButton"]</button>
+</form>
+
+@code {
+    private const int MaxDays = 366 * 10;
+
+    private static readonly string[] Presets = ["ThisWeek", "ThisMonth", "LastMonth", "ThisYear"];
+
+    private string _from = "";
+    private string _to = "";
+    private ExportFormat _format = ExportFormat.Excel;
+    private bool _busy;
+    private string? _error;
+    private string? _done;
+
+    protected override void OnInitialized() => Apply("ThisMonth");
+
+    private (DateOnly From, DateOnly To) Range(string preset)
+    {
+        var today = Entries.Today;
+        return preset switch
+        {
+            "ThisWeek" => Periods.Week(today),
+            "ThisMonth" => Periods.Month(today),
+            "LastMonth" => Periods.Month(today.AddMonths(-1)),
+            _ => (new DateOnly(today.Year, 1, 1), new DateOnly(today.Year, 12, 31)),
+        };
+    }
+
+    private bool IsSelected(string preset)
+    {
+        var (from, to) = Range(preset);
+        return _from == Format.Iso(from) && _to == Format.Iso(to);
+    }
+
+    private void Apply(string preset)
+    {
+        var (from, to) = Range(preset);
+        (_from, _to, _error, _done) = (Format.Iso(from), Format.Iso(to), null, null);
+    }
+
+    private async Task ExportAsync()
+    {
+        _error = _done = null;
+        if (!Format.TryParseDate(_from, out var from) || !Format.TryParseDate(_to, out var to))
+        {
+            _error = L["ErrorDate"];
+            return;
+        }
+
+        if (to < from || to.DayNumber - from.DayNumber >= MaxDays)
+        {
+            _error = L["ErrorRange"];
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            _done = await Exporter.ExportAsync(from, to, _format);
+        }
+        catch (Exception)
+        {
+            _error = L["ErrorExport"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

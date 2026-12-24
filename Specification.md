@@ -24,3 +24,29 @@ I need to see a day, a week or a month.
 The timestamps need to be stored locally.
 
 Create also a backend in dotnet, so the timestamps can be synched to a backend.
+
+## Clarifications (2026-12-24)
+
+Questions raised before the implementation, and the decisions taken.
+
+| # | Question | Decision |
+|---|----------|----------|
+| 1 | How are timestamps turned into working time? | **Alternating in/out.** The timestamps of a day are sorted and paired: 1st–2nd, 3rd–4th, and so on. One button and one link are enough. An open last timestamp keeps running until now if it is today; on a past day it is flagged as incomplete. |
+| 2 | How is the length of a workday configured? | **One value plus workdays.** A single duration, and a selection of the weekdays that are workdays. |
+| 3 | Who uses the backend and how is access protected? | **API key to start with.** A connection to Microsoft Entra will probably follow. Only the API key is implemented now, but the architecture must allow for that extension. |
+| 4 | Which language does the user interface have? | **German and English.** It follows the browser language and can be switched in the settings. |
+| 5 | How do iPhone Shortcuts add a timestamp, given that iOS separates the storage of Safari and of an installed PWA? | **Link and backend call.** The link `/add` works everywhere. In addition the backend has an endpoint which a shortcut can call directly with the API key, without opening an app. The PWA fetches the timestamp with the next sync. |
+| 6 | What happens with work past midnight? | **Days are strictly separate.** For night work, add timestamps at 23:59 and 00:00 yourself. A forgotten timestamp therefore never distorts the following day. |
+| 7 | How is the app delivered? | **The backend serves the PWA, with Docker.** A single ASP.NET Core service provides the API and the PWA from the same origin. The PWA can still be hosted separately as static files. |
+| 8 | May manually entered hours be negative? | **Yes.** Manual entries can add or subtract time (for example -0:30 for a break), each with an optional note. |
+
+## Extension: inactive timestamps (2026-12-24)
+
+It must be possible to send inactive timestamps automatically. The user then activates them or sets a time.
+
+Use case: geofencing adds a timestamp when arriving at or leaving a place. The time may not be exact, but it helps as an orientation.
+
+- An inactive timestamp is shown on its day at its time, but it does not count. It has no influence on the in/out pairs, the totals or the state of the day.
+- Activating it uses the time that was sent. Editing it sets a time by hand and activates it as well. It can also be deleted.
+- It can be sent with the link `/add?inactive=true` and with the backend call (`"inactive": true`).
+- It is synced and exported like any other timestamp, marked as inactive.

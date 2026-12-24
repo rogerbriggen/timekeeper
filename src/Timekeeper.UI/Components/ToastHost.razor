@@ -1,0 +1,31 @@
+@implements IDisposable
+@inject ToastService Toasts
+@inject IStringLocalizer<Texts> L
+
+<div class="toast-area" role="status" aria-live="polite">
+    @if (Toasts.Current is { } toast)
+    {
+        <div class="toast">
+            <span>@toast.Message</span>
+            @if (toast.Action is not null)
+            {
+                <button type="button" class="button toast-action" @onclick="() => RunAsync(toast)">@toast.ActionText</button>
+            }
+            <button type="button" class="button icon toast-close" aria-label="@L["Close"]" @onclick="() => Toasts.Dismiss(toast)">×</button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Toasts.Changed += Refresh;
+
+    private async Task RunAsync(Toast toast)
+    {
+        Toasts.Dismiss(toast);
+        await toast.Action!();
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Toasts.Changed -= Refresh;
+}

@@ -1,0 +1,50 @@
+@inject NavigationManager Navigation
+@inject IStringLocalizer<Texts> L
+
+<header class="period">
+    <nav class="segmented views" aria-label="@L["View"]">
+        @foreach (var view in Views)
+        {
+            <a href="@Link(view, Date)" aria-current="@(view == Current ? "page" : null)">@L[$"View_{view}"]</a>
+        }
+    </nav>
+    <div class="period-title">
+        <a class="button icon previous" href="@Link(Current, Shift(-1))" aria-label="@L[$"Previous_{Current}"]">‹</a>
+        <h1 tabindex="-1">@Title</h1>
+        <a class="button icon next" href="@Link(Current, Shift(1))" aria-label="@L[$"Next_{Current}"]">›</a>
+    </div>
+    <div class="period-jump">
+        <a class="button today" href="@(Current == "day" ? "" : Link(Current, Today))">@L["Today"]</a>
+        <input type="date" aria-label="@L["JumpToDate"]" value="@Format.Iso(Date)" @onchange="Jump" />
+    </div>
+</header>
+
+@code {
+    private static readonly string[] Views = ["day", "week", "month"];
+
+    /// <summary>"day", "week" or "month".</summary>
+    [Parameter, EditorRequired] public string Current { get; set; } = "day";
+
+    [Parameter, EditorRequired] public DateOnly Date { get; set; }
+
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    private static string Link(string view, DateOnly date) => $"{view}/{Format.Iso(date)}";
+
+    private DateOnly Shift(int by) => Current switch
+    {
+        "week" => Date.AddDays(7 * by),
+        "month" => Date.AddMonths(by),
+        _ => Date.AddDays(by),
+    };
+
+    private void Jump(ChangeEventArgs e)
+    {
+        if (Format.TryParseDate(e.Value as string, out var date))
+        {
+            Navigation.NavigateTo(Link(Current, date));
+        }
+    }
+}
