@@ -1,6 +1,6 @@
 // IndexedDB storage. Every exported function is exactly one transaction.
 // Records: { id, date, activeDate?, dirty?, modified, json }. The indexes are sparse:
-// activeDate exists only for entries which are not deleted, dirty only for unsynced ones.
+// activeDate exists only for entries which are neither deleted nor inactive, dirty only for unsynced ones.
 const databaseName = 'timekeeper';
 let connection = null;
 let persistRequested = false;

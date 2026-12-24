@@ -11,7 +11,7 @@ using Timekeeper.Core.Sync;
 
 namespace Timekeeper.Web;
 
-/// <param name="ActiveDate">The date for entries which are not deleted, for the index of the first day.</param>
+/// <param name="ActiveDate">The date for entries which count (neither deleted nor inactive), for the index of the first day.</param>
 /// <param name="Modified">ModifiedAt as ticks with fixed width; JavaScript numbers cannot hold them exactly.</param>
 internal sealed record EntryRecord(
     string Id,
@@ -88,7 +88,7 @@ internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStor
     private static EntryRecord Record(TimeEntry entry) => new(
         entry.Id.ToString(),
         Iso(entry.Date),
-        entry.IsDeleted ? null : Iso(entry.Date),
+        entry.IsDeleted || entry.IsInactive ? null : Iso(entry.Date),
         Ticks(entry.ModifiedAt),
         JsonSerializer.Serialize(entry, CoreJsonContext.Default.TimeEntry));
 

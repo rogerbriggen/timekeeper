@@ -133,7 +133,7 @@ public static class XlsxExporter
             rows.Add(
             [
                 new(DateStyle, Serial(entry.Date)),
-                new(Text: entry.Kind == EntryKind.Timestamp ? texts.KindTimestamp : texts.KindDuration),
+                new(Text: entry.Kind == EntryKind.Duration ? texts.KindDuration : entry.IsInactive ? texts.KindInactive : texts.KindTimestamp),
                 TimeOfDay(entry),
                 entry.DurationMinutes is { } minutes ? Hours(minutes) : null,
                 entry.Note is { } note ? new(Text: note) : null,
@@ -141,7 +141,7 @@ public static class XlsxExporter
             ]);
         }
 
-        return new Sheet([12, 13, 8, 14, 50, 38], rows, []);
+        return new Sheet([12, 20, 8, 14, 50, 38], rows, []);
     }
 
     private static Cell?[] Header(params string[] titles) => [.. titles.Select(t => new Cell(BoldStyle, Text: t))];

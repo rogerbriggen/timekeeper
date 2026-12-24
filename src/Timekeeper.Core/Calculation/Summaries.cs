@@ -21,8 +21,11 @@ public sealed record DaySummary
 {
     public required DateOnly Date { get; init; }
 
-    /// <summary>Non-deleted entries: timestamps in chronological order, then durations.</summary>
+    /// <summary>Entries which count: active timestamps in chronological order, then durations.</summary>
     public required IReadOnlyList<TimeEntry> Entries { get; init; }
+
+    /// <summary>Inactive timestamps in chronological order. They have no influence on any other property.</summary>
+    public required IReadOnlyList<TimeEntry> Inactive { get; init; }
 
     public required IReadOnlyList<TimeSlice> Slices { get; init; }
 

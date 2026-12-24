@@ -97,12 +97,28 @@ public sealed class StampTests : IDisposable
         Assert.Equal(1, synced.Cursor);
     }
 
+    [Fact]
+    public async Task AnInactiveStampIsStoredAndSyncedAsSuch()
+    {
+        var entry = await StampAsync("""{"inactive":true,"note":"Geofence"}""");
+        Assert.True(entry.IsInactive);
+        Assert.False((await StampAsync("""{"inactive":false}""")).IsInactive);
+
+        var synced = await _client.SyncAsync(null, 0);
+        Assert.Equal(entry, synced.Changes[0]);
+
+        var activated = new EntryFactory(_server.Clock).SetInactive(entry, false);
+        await _client.SyncAsync(null, 0, activated);
+        Assert.False((await _client.SyncAsync(null, 0)).Changes.Single(e => e.Id == entry.Id).IsInactive);
+    }
+
     [Theory]
     [InlineData("{")]
     [InlineData("[]")]
     [InlineData("""{"time":"tomorrow"}""")]
     [InlineData("""{"time":"2026-12-24T08:15:00"}""")]
     [InlineData("""{"Time":"2026-12-24"}""")]
+    [InlineData("""{"inactive":"maybe"}""")]
     public async Task InvalidBodiesAreRejected(string body)
     {
         using var response = await PostAsync(body, "application/json");

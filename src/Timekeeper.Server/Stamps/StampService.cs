@@ -24,7 +24,7 @@ public sealed class StampService(UserDataWriter writer, TimeProvider clock, IOpt
     private TimeEntry Create(StampRequest request)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
-        var entry = new EntryFactory(new ZonedTimeProvider(clock, zone)).NewTimestamp(request.Note);
+        var entry = new EntryFactory(new ZonedTimeProvider(clock, zone)).NewTimestamp(request.Note, request.Inactive);
 
         // The factory cannot take over a given offset, so the time is replaced afterwards.
         if (request.Time is { } time)

@@ -37,4 +37,10 @@ public sealed record TimeEntry
     public required DateTimeOffset ModifiedAt { get; init; }
 
     public bool IsDeleted { get; init; }
+
+    /// <summary>
+    /// A timestamp which is only a reminder, for example sent by an automation based on the location.
+    /// It is shown, but does not count and does not take part in the in/out pairs until the user activates it.
+    /// </summary>
+    public bool IsInactive { get; init; }
 }

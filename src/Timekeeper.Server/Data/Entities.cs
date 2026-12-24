@@ -39,6 +39,8 @@ public sealed class EntryRow
 
     public bool IsDeleted { get; set; }
 
+    public bool IsInactive { get; set; }
+
     public long Revision { get; set; }
 
     public void Apply(TimeEntry entry, long revision)
@@ -51,6 +53,7 @@ public sealed class EntryRow
         Note = entry.Note;
         ModifiedAtTicks = entry.ModifiedAt.UtcTicks;
         IsDeleted = entry.IsDeleted;
+        IsInactive = entry.IsInactive;
         Revision = revision;
     }
 
@@ -66,5 +69,6 @@ public sealed class EntryRow
         Note = Note,
         ModifiedAt = new DateTimeOffset(ModifiedAtTicks, TimeSpan.Zero),
         IsDeleted = IsDeleted,
+        IsInactive = IsInactive,
     };
 }

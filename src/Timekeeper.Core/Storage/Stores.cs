@@ -16,7 +16,7 @@ public interface IEntryStore
 
     Task<TimeEntry?> GetAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>The earliest day with a non-deleted entry, or null.</summary>
+    /// <summary>The earliest day with an entry which counts (neither deleted nor inactive), or null.</summary>
     Task<DateOnly?> GetFirstDateAsync(CancellationToken ct = default);
 
     /// <summary>Stores a local change and marks it dirty.</summary>

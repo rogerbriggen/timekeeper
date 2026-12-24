@@ -93,12 +93,27 @@ public class ExportTests
         Assert.Equal(Encoding.UTF8.GetPreamble(), bytes[..3]);
         var text = Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
         var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("id;kind;date;time;utcOffset;durationMinutes;note;modifiedAt", lines[0]);
+        Assert.Equal("id;kind;date;time;utcOffset;durationMinutes;note;modifiedAt;inactive", lines[0]);
         Assert.Equal(5, lines.Length);
         var first = data.Entries[0];
-        Assert.Equal($"{first.Id};Timestamp;2026-12-22;08:00;+01:00;;;2026-12-24T13:30:45.123Z", lines[1]);
+        Assert.Equal($"{first.Id};Timestamp;2026-12-22;08:00;+01:00;;;2026-12-24T13:30:45.123Z;false", lines[1]);
         Assert.Contains(";\"a;b \"\"c\"\" <d> & \u00e4", lines[2]);
         Assert.Contains(";Duration;2026-12-23;;;-30;;", lines[3]);
+    }
+
+    [Fact]
+    public void InactiveTimestampsAreMarked()
+    {
+        var inactive = At(Today, 8) with { IsInactive = true };
+        var period = new WorkCalculator(Clock()).SummarizePeriod(Today, Today, [inactive], new WorkSettings(), Today);
+        var data = new ExportData(period, [inactive]);
+
+        Assert.EndsWith(";true\r\n", Encoding.UTF8.GetString(CsvExporter.Export(data)));
+        using var stream = new MemoryStream(XlsxExporter.Export(data, new ExportTexts()));
+        using var workbook = SpreadsheetDocument.Open(stream, false);
+        Assert.Equal("Timestamp (inactive)", Cells(workbook.WorkbookPart!, "rId2")["B2"].InnerText);
+        var document = JsonSerializer.Deserialize(JsonExporter.Export(data), CoreJsonContext.Default.JsonExportDocument)!;
+        Assert.True(Assert.Single(document.Entries).IsInactive);
     }
 
     [Fact]

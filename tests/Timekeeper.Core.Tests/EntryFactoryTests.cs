@@ -76,6 +76,27 @@ public class EntryFactoryTests
     }
 
     [Fact]
+    public void AnInactiveTimestampBecomesActiveByActivatingOrEditing()
+    {
+        var factory = new EntryFactory(Clock());
+        var inactive = factory.NewTimestamp(Today, new TimeOnly(8, 3), "geofence", inactive: true);
+        Assert.True(inactive.IsInactive);
+        Assert.True(TimeEntryValidator.IsValid(inactive));
+
+        var activated = factory.SetInactive(inactive, false);
+        Assert.False(activated.IsInactive);
+        Assert.Equal(inactive.Timestamp, activated.Timestamp);
+        Assert.True(activated.ModifiedAt > inactive.ModifiedAt);
+
+        var edited = factory.EditTimestamp(inactive, Today, new TimeOnly(8, 0), null);
+        Assert.False(edited.IsInactive);
+        Assert.Equal(0, edited.Timestamp!.Value.Minute);
+
+        Assert.True(factory.Restore(factory.Delete(inactive)).IsInactive);
+        Assert.False(TimeEntryValidator.IsValid(factory.NewDuration(Today, 30) with { IsInactive = true }));
+    }
+
+    [Fact]
     public void InvalidInputIsRejected()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => _factory.NewDuration(Today, 0));

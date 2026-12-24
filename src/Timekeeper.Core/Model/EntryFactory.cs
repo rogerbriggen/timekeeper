@@ -5,15 +5,15 @@ public sealed class EntryFactory(TimeProvider time)
 {
     private readonly TimeProvider _clock = time;
 
-    public TimeEntry NewTimestamp(string? note = null)
+    public TimeEntry NewTimestamp(string? note = null, bool inactive = false)
     {
         var now = TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), _clock.LocalTimeZone);
         var timestamp = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute));
-        return Timestamp(DateOnly.FromDateTime(timestamp.DateTime), timestamp, note);
+        return Timestamp(DateOnly.FromDateTime(timestamp.DateTime), timestamp, note, inactive);
     }
 
-    public TimeEntry NewTimestamp(DateOnly date, TimeOnly time, string? note = null) =>
-        Timestamp(date, ToLocal(date, time), note);
+    public TimeEntry NewTimestamp(DateOnly date, TimeOnly time, string? note = null, bool inactive = false) =>
+        Timestamp(date, ToLocal(date, time), note, inactive);
 
     public TimeEntry NewDuration(DateOnly date, int minutes, string? note = null) => new()
     {
@@ -25,6 +25,7 @@ public sealed class EntryFactory(TimeProvider time)
         ModifiedAt = Now(),
     };
 
+    /// <summary>Setting the time by hand confirms the timestamp, so an inactive one becomes active.</summary>
     public TimeEntry EditTimestamp(TimeEntry existing, DateOnly date, TimeOnly time, string? note)
     {
         RequireKind(existing, EntryKind.Timestamp);
@@ -40,6 +41,7 @@ public sealed class EntryFactory(TimeProvider time)
             Date = date,
             Timestamp = unchanged ? existing.Timestamp : ToLocal(date, time),
             Note = NormalizeNote(note),
+            IsInactive = false,
             ModifiedAt = NextModifiedAt(existing),
         };
     }
@@ -57,6 +59,12 @@ public sealed class EntryFactory(TimeProvider time)
         };
     }
 
+    public TimeEntry SetInactive(TimeEntry existing, bool inactive)
+    {
+        RequireKind(existing, EntryKind.Timestamp);
+        return existing with { IsInactive = inactive, ModifiedAt = NextModifiedAt(existing) };
+    }
+
     public TimeEntry Delete(TimeEntry existing)
     {
         ArgumentNullException.ThrowIfNull(existing);
@@ -69,13 +77,14 @@ public sealed class EntryFactory(TimeProvider time)
         return existing with { IsDeleted = false, ModifiedAt = NextModifiedAt(existing) };
     }
 
-    private TimeEntry Timestamp(DateOnly date, DateTimeOffset timestamp, string? note) => new()
+    private TimeEntry Timestamp(DateOnly date, DateTimeOffset timestamp, string? note, bool inactive) => new()
     {
         Id = Guid.CreateVersion7(),
         Kind = EntryKind.Timestamp,
         Date = date,
         Timestamp = timestamp,
         Note = NormalizeNote(note),
+        IsInactive = inactive,
         ModifiedAt = Now(),
     };
 

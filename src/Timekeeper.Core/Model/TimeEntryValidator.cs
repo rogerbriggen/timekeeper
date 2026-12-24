@@ -20,6 +20,7 @@ public static class TimeEntryValidator
                 && timestamp.Ticks % TimeSpan.TicksPerMinute == 0
                 && DateOnly.FromDateTime(timestamp.DateTime) == e.Date,
             EntryKind.Duration => e.Timestamp is null
+                && !e.IsInactive
                 && e.DurationMinutes is { } minutes
                 && minutes != 0
                 && minutes >= -TimeEntry.MaxAbsoluteMinutes

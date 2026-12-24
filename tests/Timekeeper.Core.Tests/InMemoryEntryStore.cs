@@ -18,7 +18,7 @@ internal sealed class InMemoryEntryStore : IEntryStore
         Task.FromResult(_entries.GetValueOrDefault(id)?.Entry);
 
     public Task<DateOnly?> GetFirstDateAsync(CancellationToken ct = default) =>
-        Task.FromResult(_entries.Values.Where(s => !s.Entry.IsDeleted).Min(s => (DateOnly?)s.Entry.Date));
+        Task.FromResult(_entries.Values.Where(s => s.Entry is { IsDeleted: false, IsInactive: false }).Min(s => (DateOnly?)s.Entry.Date));
 
     public Task PutLocalAsync(TimeEntry entry, CancellationToken ct = default)
     {

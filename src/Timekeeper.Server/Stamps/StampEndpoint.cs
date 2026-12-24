@@ -25,7 +25,7 @@ public static class StampEndpoint
         }
         catch (JsonException)
         {
-            return Invalid("The body is not valid JSON, or the time is not an ISO 8601 time with UTC offset.");
+            return Invalid("The body is not valid JSON, the time is not an ISO 8601 time with UTC offset, or \"inactive\" is not true or false.");
         }
         catch (ArgumentException)
         {

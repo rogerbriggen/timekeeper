@@ -28,5 +28,6 @@ public sealed record ExportTexts
     public string StateIncomplete { get; init; } = "Incomplete";
 
     public string KindTimestamp { get; init; } = "Timestamp";
+    public string KindInactive { get; init; } = "Timestamp (inactive)";
     public string KindDuration { get; init; } = "Duration";
 }

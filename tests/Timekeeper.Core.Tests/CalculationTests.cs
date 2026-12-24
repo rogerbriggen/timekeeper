@@ -32,6 +32,24 @@ public class CalculationTests
     }
 
     [Fact]
+    public void InactiveTimestampsAreListedButDoNotCount()
+    {
+        TimeEntry Inactive(DateOnly date, int hour) => At(date, hour) with { IsInactive = true };
+        var date = Today.AddDays(-1);
+
+        var day = _calculator.SummarizeDay(date, [At(date, 8), Inactive(date, 11), At(date, 12), Inactive(date, 7)], _settings, date);
+
+        Assert.Equal(4 * 60, day.WorkedMinutes);
+        Assert.Equal(DayState.Complete, day.State);
+        Assert.Equal(2, day.Entries.Count);
+        Assert.Equal([7, 11], day.Inactive.Select(e => e.Timestamp!.Value.Hour));
+
+        var future = _calculator.SummarizeDay(Today.AddDays(1), [Inactive(Today.AddDays(1), 8)], _settings, date);
+        Assert.False(future.IsDue);
+        Assert.Equal(0, _calculator.SummarizeDay(Today, [Inactive(Today, 8)], _settings, date).WorkedMinutes);
+    }
+
+    [Fact]
     public void EqualInstantsAreOrderedById()
     {
         var a = At(Today, 8);

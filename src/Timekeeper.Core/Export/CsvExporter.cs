@@ -11,7 +11,7 @@ public static class CsvExporter
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        var csv = new StringBuilder("id;kind;date;time;utcOffset;durationMinutes;note;modifiedAt\r\n");
+        var csv = new StringBuilder("id;kind;date;time;utcOffset;durationMinutes;note;modifiedAt;inactive\r\n");
         foreach (var entry in data.ExportedEntries())
         {
             string?[] fields =
@@ -24,6 +24,7 @@ public static class CsvExporter
                 entry.DurationMinutes?.ToString(CultureInfo.InvariantCulture),
                 entry.Note,
                 entry.ModifiedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
+                entry.IsInactive ? "true" : "false",
             ];
             csv.AppendJoin(';', fields.Select(Escape)).Append("\r\n");
         }

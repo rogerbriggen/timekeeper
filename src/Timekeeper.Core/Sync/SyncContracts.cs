@@ -31,4 +31,5 @@ public sealed record SyncResponse(Guid DatasetId, bool ResetRequired, long Curso
 
 /// <summary>Body of the stamp endpoint; every property is optional.</summary>
 /// <param name="Time">Time with UTC offset; the current time in the time zone of the server configuration if missing.</param>
-public sealed record StampRequest(DateTimeOffset? Time, string? Note);
+/// <param name="Inactive">The timestamp does not count until the user activates it in the app.</param>
+public sealed record StampRequest(DateTimeOffset? Time, string? Note, bool Inactive = false);

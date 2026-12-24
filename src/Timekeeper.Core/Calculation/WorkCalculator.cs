@@ -32,11 +32,12 @@ public sealed class WorkCalculator(TimeProvider time)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, time.LocalTimeZone).DateTime);
         var active = entriesOfDay.Where(e => !e.IsDeleted).ToList();
-        var timestamps = active
+        var allTimestamps = active
             .Where(e => e is { Kind: EntryKind.Timestamp, Timestamp: not null })
             .OrderBy(e => e.Timestamp!.Value.UtcDateTime)
             .ThenBy(e => e.Id)
             .ToList();
+        var timestamps = allTimestamps.Where(e => !e.IsInactive).ToList();
         var durations = active
             .Where(e => e is { Kind: EntryKind.Duration, DurationMinutes: not null })
             .OrderBy(e => e.Id)
@@ -68,6 +69,7 @@ public sealed class WorkCalculator(TimeProvider time)
         {
             Date = date,
             Entries = ordered,
+            Inactive = [.. allTimestamps.Where(e => e.IsInactive)],
             Slices = slices,
             WorkedMinutes = slices.Sum(s => s.Minutes) + durations.Sum(d => d.DurationMinutes!.Value),
             TargetMinutes = settings.TargetMinutes(date),

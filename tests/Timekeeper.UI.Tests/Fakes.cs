@@ -34,7 +34,7 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
         Task.FromResult(_entries.GetValueOrDefault(id)?.Entry);
 
     public Task<DateOnly?> GetFirstDateAsync(CancellationToken ct = default) =>
-        Task.FromResult(Active.Min(e => (DateOnly?)e.Date));
+        Task.FromResult(Active.Where(e => !e.IsInactive).Min(e => (DateOnly?)e.Date));
 
     public Task PutLocalAsync(TimeEntry entry, CancellationToken ct = default)
     {
