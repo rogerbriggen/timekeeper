@@ -4,9 +4,15 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Activate" xml:space="preserve"><value>Aktivieren</value></data>
+  <data name="ActivateAt" xml:space="preserve"><value>Aktivieren: Zeitstempel {0}</value></data>
+  <data name="ActivateHint" xml:space="preserve"><value>Dieser Zeitstempel zählt noch nicht. Beim Speichern wird er mit der hier eingetragenen Zeit aktiviert.</value></data>
+  <data name="ActivateTimestamp" xml:space="preserve"><value>Zeitstempel aktivieren</value></data>
+  <data name="Activated" xml:space="preserve"><value>Zeitstempel {0} aktiviert.</value></data>
   <data name="AddDateWithoutTime" xml:space="preserve"><value>Zu einem Datum gehört auch eine Zeit.</value></data>
   <data name="AddHours" xml:space="preserve"><value>Stunden erfassen</value></data>
   <data name="AddInvalidDate" xml:space="preserve"><value>Das Datum im Link ist ungültig. Erwartet: yyyy-MM-dd.</value></data>
+  <data name="AddInvalidInactive" xml:space="preserve"><value>Der Wert von inactive im Link ist ungültig. Erwartet: true oder false.</value></data>
   <data name="AddInvalidTime" xml:space="preserve"><value>Die Zeit im Link ist ungültig. Erwartet: HH:mm.</value></data>
   <data name="AddLinkParameters" xml:space="preserve"><value>Eine bestimmte Zeit und eine Notiz sind möglich:</value></data>
   <data name="AddLinkText" xml:space="preserve"><value>Dieser Link erfasst einen Zeitstempel zur aktuellen Zeit:</value></data>
@@ -49,10 +55,16 @@
   <data name="GoToToday" xml:space="preserve"><value>Zu heute</value></data>
   <data name="Hours" xml:space="preserve"><value>Stunden</value></data>
   <data name="In" xml:space="preserve"><value>Ein</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Inaktiv</value></data>
+  <data name="InactiveCount" xml:space="preserve"><value>{0} inaktiv</value></data>
+  <data name="InactiveHint" xml:space="preserve"><value>Inaktive Zeitstempel zählen erst, wenn du sie aktivierst.</value></data>
+  <data name="InactiveLinkText" xml:space="preserve"><value>Für Automationen wie Geofencing, deren Zeit nur der Orientierung dient, erfasst du einen inaktiven Zeitstempel. Er zählt erst, wenn du ihn aktivierst:</value></data>
+  <data name="InactiveShortcutText" xml:space="preserve"><value>Für einen inaktiven Zeitstempel stellst du im Kurzbefehl den Inhalt der Anfrage (englisch „Request Body“) auf JSON und fügst ein Feld vom Typ Boolean mit dem Wert true und diesem Namen hinzu:</value></data>
   <data name="InsertColon" xml:space="preserve"><value>Doppelpunkt einfügen</value></data>
   <data name="IosStorageHint" xml:space="preserve"><value>Auf iPhone und iPad öffnet ein Link Safari, dessen Speicher von der installierten App getrennt ist. Verwende stattdessen den Kurzbefehl oben mit Synchronisation; die App erhält den Zeitstempel beim nächsten Abgleich.</value></data>
   <data name="JumpToDate" xml:space="preserve"><value>Zu Datum springen</value></data>
   <data name="KindDuration" xml:space="preserve"><value>Dauer</value></data>
+  <data name="KindInactive" xml:space="preserve"><value>Zeitstempel (inaktiv)</value></data>
   <data name="KindTimestamp" xml:space="preserve"><value>Zeitstempel</value></data>
   <data name="Language" xml:space="preserve"><value>Sprache</value></data>
   <data name="LanguageAuto" xml:space="preserve"><value>Automatisch</value></data>
@@ -100,6 +112,8 @@
   <data name="SignSubtract" xml:space="preserve"><value>Abziehen</value></data>
   <data name="StampNow" xml:space="preserve"><value>Jetzt stempeln</value></data>
   <data name="Stamped" xml:space="preserve"><value>Zeitstempel {0} erfasst.</value></data>
+  <data name="StampedInactive" xml:space="preserve"><value>Inaktiver Zeitstempel {0} erfasst.</value></data>
+  <data name="StampedInactiveOnDay" xml:space="preserve"><value>Inaktiver Zeitstempel erfasst: {0} {1}.</value></data>
   <data name="StampedOnDay" xml:space="preserve"><value>Zeitstempel erfasst: {0} {1}.</value></data>
   <data name="StampedToday" xml:space="preserve"><value>Zeitstempel {0} für heute erfasst.</value></data>
   <data name="StampsToToday" xml:space="preserve"><value>Du siehst einen anderen Tag. Der Button erfasst für heute ({0}).</value></data>

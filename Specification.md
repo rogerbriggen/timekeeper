@@ -39,3 +39,14 @@ Questions raised before the implementation, and the decisions taken.
 | 6 | What happens with work past midnight? | **Days are strictly separate.** For night work, add timestamps at 23:59 and 00:00 yourself. A forgotten timestamp therefore never distorts the following day. |
 | 7 | How is the app delivered? | **The backend serves the PWA, with Docker.** A single ASP.NET Core service provides the API and the PWA from the same origin. The PWA can still be hosted separately as static files. |
 | 8 | May manually entered hours be negative? | **Yes.** Manual entries can add or subtract time (for example -0:30 for a break), each with an optional note. |
+
+## Extension: inactive timestamps (2026-12-24)
+
+It must be possible to send inactive timestamps automatically. The user then activates them or sets a time.
+
+Use case: geofencing adds a timestamp when arriving at or leaving a place. The time may not be exact, but it helps as an orientation.
+
+- An inactive timestamp is shown on its day at its time, but it does not count. It has no influence on the in/out pairs, the totals or the state of the day.
+- Activating it uses the time that was sent. Editing it sets a time by hand and activates it as well. It can also be deleted.
+- It can be sent with the link `/add?inactive=true` and with the backend call (`"inactive": true`).
+- It is synced and exported like any other timestamp, marked as inactive.

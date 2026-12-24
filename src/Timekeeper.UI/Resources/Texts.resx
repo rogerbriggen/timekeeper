@@ -4,9 +4,15 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Activate" xml:space="preserve"><value>Activate</value></data>
+  <data name="ActivateAt" xml:space="preserve"><value>Activate timestamp {0}</value></data>
+  <data name="ActivateHint" xml:space="preserve"><value>This timestamp does not count yet. Saving activates it with the time entered here.</value></data>
+  <data name="ActivateTimestamp" xml:space="preserve"><value>Activate timestamp</value></data>
+  <data name="Activated" xml:space="preserve"><value>Timestamp {0} activated.</value></data>
   <data name="AddDateWithoutTime" xml:space="preserve"><value>A date needs a time as well.</value></data>
   <data name="AddHours" xml:space="preserve"><value>Add hours</value></data>
   <data name="AddInvalidDate" xml:space="preserve"><value>The date in the link is invalid. Expected: yyyy-MM-dd.</value></data>
+  <data name="AddInvalidInactive" xml:space="preserve"><value>The value of inactive in the link is invalid. Expected: true or false.</value></data>
   <data name="AddInvalidTime" xml:space="preserve"><value>The time in the link is invalid. Expected: HH:mm.</value></data>
   <data name="AddLinkParameters" xml:space="preserve"><value>A specific time and a note can be given:</value></data>
   <data name="AddLinkText" xml:space="preserve"><value>This link adds a timestamp for the current time:</value></data>
@@ -49,10 +55,16 @@
   <data name="GoToToday" xml:space="preserve"><value>Go to today</value></data>
   <data name="Hours" xml:space="preserve"><value>Hours</value></data>
   <data name="In" xml:space="preserve"><value>In</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="InactiveCount" xml:space="preserve"><value>{0} inactive</value></data>
+  <data name="InactiveHint" xml:space="preserve"><value>Inactive timestamps do not count until you activate them.</value></data>
+  <data name="InactiveLinkText" xml:space="preserve"><value>For automations such as geofencing, whose time is only a guide, add an inactive timestamp. It does not count until you activate it:</value></data>
+  <data name="InactiveShortcutText" xml:space="preserve"><value>For an inactive timestamp set the request body of the shortcut to JSON and add a field of type Boolean with the value true and this name:</value></data>
   <data name="InsertColon" xml:space="preserve"><value>Insert colon</value></data>
   <data name="IosStorageHint" xml:space="preserve"><value>On iPhone and iPad a link opens Safari, whose storage is separate from the installed app. Use the shortcut above with synchronization instead; the app receives the timestamp with the next sync.</value></data>
   <data name="JumpToDate" xml:space="preserve"><value>Jump to date</value></data>
   <data name="KindDuration" xml:space="preserve"><value>Duration</value></data>
+  <data name="KindInactive" xml:space="preserve"><value>Timestamp (inactive)</value></data>
   <data name="KindTimestamp" xml:space="preserve"><value>Timestamp</value></data>
   <data name="Language" xml:space="preserve"><value>Language</value></data>
   <data name="LanguageAuto" xml:space="preserve"><value>Automatic</value></data>
@@ -100,6 +112,8 @@
   <data name="SignSubtract" xml:space="preserve"><value>Subtract</value></data>
   <data name="StampNow" xml:space="preserve"><value>Stamp now</value></data>
   <data name="Stamped" xml:space="preserve"><value>Timestamp {0} added.</value></data>
+  <data name="StampedInactive" xml:space="preserve"><value>Inactive timestamp {0} added.</value></data>
+  <data name="StampedInactiveOnDay" xml:space="preserve"><value>Inactive timestamp added: {0} {1}.</value></data>
   <data name="StampedOnDay" xml:space="preserve"><value>Timestamp added: {0} {1}.</value></data>
   <data name="StampedToday" xml:space="preserve"><value>Timestamp {0} added to today.</value></data>
   <data name="StampsToToday" xml:space="preserve"><value>You are viewing another day. The button adds to today ({0}).</value></data>

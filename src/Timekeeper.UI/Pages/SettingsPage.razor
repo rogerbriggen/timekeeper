@@ -91,6 +91,9 @@
         <p>@L["AddLinkParameters"]</p>
         <p><code>@(AddLink)?date=2026-12-24&amp;time=08:15&amp;note=@L["ExampleNote"]</code></p>
 
+        <p>@L["InactiveLinkText"]</p>
+        <p><code class="inactive-link">@(AddLink)?inactive=true</code></p>
+
         <h3>@L["ShortcutsTitle"]</h3>
         <ol>
             <li>@L["Shortcut1"]</li>
@@ -100,6 +103,7 @@
             <li>@L["Shortcut5"] <code>@ApiRoutes.ApiKeyHeader</code></li>
             <li>@L["Shortcut6"]</li>
         </ol>
+        <p>@L["InactiveShortcutText"] <code>inactive</code></p>
         <p class="hint">@L["IosStorageHint"]</p>
     </section>
 }

@@ -226,10 +226,17 @@ legend { padding: 0; margin-bottom: 0.25rem; }
 .entry .time { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .entry .note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .entry .slice { grid-column: 4; font-variant-numeric: tabular-nums; }
+.inactive-row { display: flex; align-items: center; gap: 0.4rem; }
+.entry.inactive { flex: 1; min-width: 0; grid-template-columns: 4.5rem 1fr; row-gap: 0.15rem; background: transparent; border: 1px dashed var(--control-border); color: var(--muted); }
+.entry.inactive .tag { background: transparent; border: 1px dashed var(--control-border); }
+.entry.inactive .note { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
+.inactive-row .activate { flex: none; padding-inline: 0.75rem; }
 .open-slice { text-align: right; color: var(--accent); padding-right: 0.75rem; font-variant-numeric: tabular-nums; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .actions .spacer { flex: 1; }
+.dialog .actions { justify-content: flex-end; gap: 0.4rem; }
+.dialog .actions .button { padding-inline: 0.6rem; }
 section > .actions > .button { flex: 1; }
 
 .days { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--surface); font-variant-numeric: tabular-nums; }
@@ -240,7 +247,8 @@ section > .actions > .button { flex: 1; }
 .days tbody th a { display: flex; flex-direction: column; justify-content: center; min-height: 48px; text-decoration: none; }
 .days tr.today { background: var(--accent-soft); font-weight: 600; }
 .days tr.free td:not(:last-child) { color: var(--muted); }
-.days .state { font-size: 0.75rem; }
+.days .state, .days .inactive-count { font-size: 0.75rem; }
+.days .inactive-count { color: var(--muted); font-weight: 400; }
 
 .month-week h2 a { display: inline-flex; align-items: center; min-height: 44px; }
 .month-week h2 { margin-bottom: 0; }

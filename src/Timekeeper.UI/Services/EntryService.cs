@@ -27,10 +27,11 @@ public sealed class EntryService(
         return new PeriodData(calculator.SummarizePeriod(from, to, entries, work, first), entries);
     }
 
-    public Task<TimeEntry> StampNowAsync(string? note = null) => StoreAsync(factory.NewTimestamp(note));
+    public Task<TimeEntry> StampNowAsync(string? note = null, bool inactive = false) =>
+        StoreAsync(factory.NewTimestamp(note, inactive));
 
-    public Task<TimeEntry> AddTimestampAsync(DateOnly date, TimeOnly at, string? note) =>
-        StoreAsync(factory.NewTimestamp(date, at, note));
+    public Task<TimeEntry> AddTimestampAsync(DateOnly date, TimeOnly at, string? note, bool inactive = false) =>
+        StoreAsync(factory.NewTimestamp(date, at, note, inactive));
 
     public Task<TimeEntry> AddDurationAsync(DateOnly date, int minutes, string? note) =>
         StoreAsync(factory.NewDuration(date, minutes, note));
@@ -45,6 +46,15 @@ public sealed class EntryService(
     public Task<TimeEntry?> DeleteAsync(Guid id) => ChangeAsync(id, e => e.IsDeleted ? null : factory.Delete(e));
 
     public Task<TimeEntry?> RestoreAsync(Guid id) => ChangeAsync(id, e => e.IsDeleted ? factory.Restore(e) : null);
+
+    /// <summary>Makes an inactive timestamp count, with its time unchanged.</summary>
+    public Task<TimeEntry?> ActivateAsync(Guid id) => SetInactiveAsync(id, false);
+
+    /// <summary>Takes back an activation.</summary>
+    public Task<TimeEntry?> DeactivateAsync(Guid id) => SetInactiveAsync(id, true);
+
+    private Task<TimeEntry?> SetInactiveAsync(Guid id, bool inactive) => ChangeAsync(id, e =>
+        e is { IsDeleted: false, Kind: EntryKind.Timestamp } && e.IsInactive != inactive ? factory.SetInactive(e, inactive) : null);
 
     // Sync can store a newer version between reading and writing. The change is then repeated on that version;
     // otherwise it could be older than what it replaces, and the backend would discard it.

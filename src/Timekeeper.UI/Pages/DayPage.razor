@@ -42,24 +42,24 @@
 
     <section aria-labelledby="entries-title">
         <h2 id="entries-title">@L["Entries"]</h2>
-        @if (day.Entries.Count == 0)
+        @if (day.Inactive.Count > 0)
+        {
+            <p class="hint inactive-hint">@L["InactiveHint"]</p>
+        }
+        @if (day.Entries.Count == 0 && day.Inactive.Count == 0)
         {
             <p class="hint">@L["NoEntries"]</p>
         }
         else
         {
             <ul class="entries">
-                @foreach (var slice in day.Slices)
+                @foreach (var row in Timestamps(day))
                 {
-                    @Stamp(slice.Start, true, null)
-                    @if (slice.End is { } end)
-                    {
-                        @Stamp(end, false, slice.Minutes)
-                    }
-                    else if (day.State == DayState.Running)
-                    {
-                        <li class="open-slice">@L["RunningSince", DurationFormat.Format(slice.Minutes)]</li>
-                    }
+                    @(row.Entry.IsInactive ? InactiveStamp(row.Entry) : Stamp(row.Entry, row.IsIn, row.SliceMinutes))
+                }
+                @if (day.State == DayState.Running)
+                {
+                    <li class="open-slice">@L["RunningSince", DurationFormat.Format(day.Slices[^1].Minutes)]</li>
                 }
                 @foreach (var entry in day.Entries.Where(e => e.Kind == EntryKind.Duration))
                 {
@@ -140,6 +140,35 @@
         }
     }
 
+    // Active and inactive timestamps in one chronological list; only the active ones are paired.
+    private static IEnumerable<StampRow> Timestamps(DaySummary day)
+    {
+        var active = day.Slices.SelectMany(slice => slice.End is { } end
+            ? [new StampRow(slice.Start, true, null), new StampRow(end, false, slice.Minutes)]
+            : new[] { new StampRow(slice.Start, true, null) });
+        return active
+            .Concat(day.Inactive.Select(e => new StampRow(e, false, null)))
+            .OrderBy(r => r.Entry.Timestamp!.Value.UtcDateTime)
+            .ThenBy(r => r.Entry.Id);
+    }
+
+    private async Task ActivateAsync(TimeEntry entry)
+    {
+        _error = false;
+        try
+        {
+            var entries = Entries;
+            if (await entries.ActivateAsync(entry.Id) is not null)
+            {
+                Toasts.Show(L["Activated", Format.Time(entry)], L["Undo"], () => entries.DeactivateAsync(entry.Id));
+            }
+        }
+        catch (Exception)
+        {
+            _error = true;
+        }
+    }
+
     private void Add(EntryKind kind) => _dialog = new DialogRequest(kind, null, _day!.Date);
 
     private void Edit(TimeEntry entry) => _dialog = new DialogRequest(entry.Kind, entry, _day!.Date);
@@ -157,6 +186,23 @@
                 <span class="visually-hidden">@L["EditHint"]</span>
             </button>
         </li>;
+
+    private RenderFragment InactiveStamp(TimeEntry entry) =>
+        @<li @key="entry.Id" class="inactive-row">
+            <button type="button" class="entry timestamp inactive" @onclick="() => Edit(entry)">
+                <span class="tag">@L["Inactive"]</span>
+                <span class="time">@Format.Time(entry)</span>
+                @if (entry.Note is not null)
+                {
+                    <span class="note">@entry.Note</span>
+                }
+                <span class="visually-hidden">@L["EditHint"]</span>
+            </button>
+            <button type="button" class="button activate" aria-label="@L["ActivateAt", Format.Time(entry)]"
+                    @onclick="() => ActivateAsync(entry)">@L["Activate"]</button>
+        </li>;
+
+    private sealed record StampRow(TimeEntry Entry, bool IsIn, int? SliceMinutes);
 
     private sealed record DialogRequest(EntryKind Kind, TimeEntry? Existing, DateOnly Date);
 }

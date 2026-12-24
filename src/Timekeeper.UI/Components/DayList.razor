@@ -20,6 +20,10 @@
                         {
                             <small class="state @day.State.ToString().ToLowerInvariant()">@L[$"State{day.State}"]</small>
                         }
+                        @if (day.Inactive.Count > 0)
+                        {
+                            <small class="inactive-count">@L["InactiveCount", day.Inactive.Count]</small>
+                        }
                     </a>
                 </th>
                 <td class="worked">@DurationFormat.Format(day.WorkedMinutes)</td>

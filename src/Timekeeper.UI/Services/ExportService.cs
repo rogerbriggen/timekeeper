@@ -56,5 +56,6 @@ public sealed class ExportService(EntryService entries, IPlatform platform, Time
         StateIncomplete = texts["StateIncomplete"],
         KindTimestamp = texts["KindTimestamp"],
         KindDuration = texts["KindDuration"],
+        KindInactive = texts["KindInactive"],
     };
 }

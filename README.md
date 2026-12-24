@@ -9,7 +9,7 @@ An optional ASP.NET Core backend keeps several devices in sync.
 - **Day, week and month view** with worked time, target and difference to the workday.
 - **Offline first.** All data is stored on the device (IndexedDB); sync runs in the background.
 - **Export** as Excel, CSV or JSON.
-- **Links and shortcuts** to add a timestamp automatically.
+- **Links and shortcuts** to add a timestamp automatically, also as an inactive one which you confirm later.
 - **German and English**, light and dark.
 
 The requirements are in [Specification.md](Specification.md), the design is explained in [docs/Architecture.md](docs/Architecture.md).
@@ -86,6 +86,7 @@ Then turn on sync under *Settings* and enter the API key. Leave the server addre
 | `/add` | Adds the current time. |
 | `/add?time=08:15` | Adds 08:15 today. |
 | `/add?date=2026-12-24&time=08:15&note=Office` | Adds a specific timestamp with a note. |
+| `/add?inactive=true` | Adds an inactive timestamp; can be combined with the other parameters. |
 
 The app opens the day afterwards and offers to undo. Reloading or going back does not add a second timestamp.
 
@@ -98,6 +99,7 @@ backend directly; the app receives the timestamp with the next sync:
 2. Set the method to `POST`.
 3. Add the header `X-Api-Key` with your key.
 4. Optionally add a JSON body: `{ "time": "2026-12-24T08:15:00+01:00", "note": "Office" }`. Both are optional; the time needs a UTC offset.
+   With `"inactive": true` the timestamp is inactive.
 
 The shortcut can be started from the Home Screen, with Siri, or by an automation, for example when you arrive at work.
 
@@ -106,6 +108,14 @@ The same call in PowerShell:
 ```powershell
 Invoke-RestMethod -Method Post -Uri "http://localhost:5080/api/v1/stamps" -Headers @{ "X-Api-Key" = "<key>" }
 ```
+
+### Inactive timestamps, for example with geofencing
+
+An automation which runs when you arrive or leave is often a few minutes off. Let it send inactive timestamps: they are
+shown on the day as an orientation, but do not count and do not shift the in/out pairs. In the app you either activate
+one with the time that was sent, or open it and set the time yourself.
+
+In the shortcut, set the request body to JSON and add the field `inactive` of type Boolean with the value true.
 
 ## How time is calculated
 

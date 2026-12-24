@@ -42,9 +42,9 @@ public abstract class AppContextBase : BunitContext
     protected void EnableSync() =>
         Store.Settings = Store.Settings with { Sync = new SyncSettings { Enabled = true, ApiKey = "test-key" } };
 
-    protected async Task<TimeEntry> Seed(int hour, int minute = 0, DateOnly? date = null)
+    protected async Task<TimeEntry> Seed(int hour, int minute = 0, DateOnly? date = null, bool inactive = false)
     {
-        var entry = Get<EntryFactory>().NewTimestamp(date ?? Today, new TimeOnly(hour, minute));
+        var entry = Get<EntryFactory>().NewTimestamp(date ?? Today, new TimeOnly(hour, minute), inactive: inactive);
         await Store.PutLocalAsync(entry);
         return entry;
     }

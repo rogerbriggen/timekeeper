@@ -60,10 +60,26 @@ public sealed class AddPageTests : AppContextBase
     }
 
     [Theory]
+    [InlineData("?inactive=true", true)]
+    [InlineData("?inactive=TRUE&note=Home", true)]
+    [InlineData("?inactive=1&date=2026-12-23&time=08:15", true)]
+    [InlineData("?inactive=False", false)]
+    [InlineData("?inactive=0", false)]
+    public void The_link_can_add_an_inactive_timestamp(string query, bool inactive)
+    {
+        Open(query);
+
+        Assert.Equal(inactive, Assert.Single(Store.All).IsInactive);
+        Assert.Equal(inactive, Get<ToastService>().Current!.Message.StartsWith("Inaktiver", StringComparison.Ordinal));
+    }
+
+    [Theory]
     [InlineData("?date=2026-12-24")]
     [InlineData("?date=24.12.2026&time=08:00")]
     [InlineData("?time=25:00")]
     [InlineData("?date=2026-02-30&time=08:00")]
+    [InlineData("?inactive=yes")]
+    [InlineData("?inactive=")]
     public void Invalid_parameters_add_nothing_and_show_an_error(string query)
     {
         var page = Open(query);
@@ -196,6 +212,114 @@ public sealed class DayPageTests : AppContextBase
         page.WaitForAssertion(() => Assert.Empty(page.FindAll(".entry")));
         await page.InvokeAsync(Get<ToastService>().Current!.Action!);
         page.WaitForAssertion(() => Assert.Single(page.FindAll(".entry")));
+    }
+}
+
+public sealed class InactiveStampTests : AppContextBase
+{
+    private IRenderedComponent<DayPage> Open()
+    {
+        var page = Render<DayPage>();
+        page.WaitForElement(".summary");
+        return page;
+    }
+
+    private static string[] Tags(IRenderedComponent<DayPage> page) =>
+        [.. page.FindAll(".entry").Select(e => $"{e.QuerySelector(".tag")!.TextContent} {e.QuerySelector(".time")!.TextContent}")];
+
+    [Fact]
+    public async Task They_are_listed_in_order_without_affecting_pairs_and_totals()
+    {
+        await Seed(8);
+        await Seed(9, inactive: true);
+        await Seed(12);
+        await Seed(7, inactive: true);
+        await Seed(13);
+        await Seed(14, inactive: true);
+
+        var page = Open();
+
+        Assert.Equal(
+            ["Inaktiv 07:00", "Ein 08:00", "Inaktiv 09:00", "Aus 12:00", "Ein 13:00", "Inaktiv 14:00"],
+            Tags(page));
+        Assert.Equal("4:00", page.Find(".entry .slice").TextContent);
+        Assert.Equal("6:00", page.Find("dd.worked").TextContent);
+        Assert.Contains("2:00", page.Find(".open-slice").TextContent);
+        Assert.Contains("Aus", page.Find(".stamp .next").TextContent);
+        Assert.Equal("Aktivieren: Zeitstempel 07:00", page.Find(".activate").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public async Task A_day_with_only_inactive_stamps_is_not_empty_and_starts_with_in()
+    {
+        await Seed(8, inactive: true);
+
+        var page = Open();
+
+        Assert.DoesNotContain("Keine Einträge", page.Markup);
+        Assert.NotNull(page.Find(".inactive-hint"));
+        Assert.Contains("Ein", page.Find(".stamp .next").TextContent);
+        Assert.Equal("0:00", page.Find("dd.worked").TextContent);
+    }
+
+    [Fact]
+    public async Task Activating_counts_the_stamp_with_its_time_and_can_be_undone()
+    {
+        var entry = await Seed(8, inactive: true);
+        var page = Open();
+
+        page.Find(".activate").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(["Ein 08:00"], Tags(page)));
+        Assert.Equal(entry.Timestamp, Assert.Single(Store.Active).Timestamp);
+        Assert.Equal("7:00", page.Find("dd.worked").TextContent);
+
+        await page.InvokeAsync(Get<ToastService>().Current!.Action!);
+
+        page.WaitForAssertion(() => Assert.Equal(["Inaktiv 08:00"], Tags(page)));
+        Assert.True(Assert.Single(Store.Active).IsInactive);
+    }
+
+    [Fact]
+    public async Task Activation_does_nothing_for_an_active_deleted_or_unknown_entry()
+    {
+        var service = Get<EntryService>();
+        var active = await Seed(8);
+        var deleted = await Seed(9, inactive: true);
+        await service.DeleteAsync(deleted.Id);
+
+        Assert.Null(await service.ActivateAsync(active.Id));
+        Assert.Null(await service.ActivateAsync(deleted.Id));
+        Assert.Null(await service.DeactivateAsync(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task Saving_in_the_dialog_sets_the_time_and_activates()
+    {
+        await Seed(8, inactive: true);
+        var page = Open();
+
+        page.Find(".entry.inactive").Click();
+        Assert.Equal("08:00", page.Find("input[name=time]").GetAttribute("value"));
+        Assert.Equal("Aktivieren", page.Find("dialog button[type=submit]").TextContent);
+        page.Find("input[name=time]").Change("08:10");
+        page.Find("dialog form").Submit();
+
+        page.WaitForAssertion(() => Assert.Equal(["Ein 08:10"], Tags(page)));
+        Assert.False(Assert.Single(Store.Active).IsInactive);
+    }
+
+    [Fact]
+    public async Task Week_and_month_mark_days_with_inactive_stamps()
+    {
+        await Seed(8, inactive: true);
+        await Seed(9, inactive: true);
+
+        var week = Render<WeekPage>(p => p.Add(x => x.DateText, "2026-12-24"));
+        var month = Render<MonthPage>(p => p.Add(x => x.DateText, "2026-12-24"));
+
+        Assert.Equal("2 inaktiv", week.WaitForElement(".inactive-count").TextContent);
+        Assert.Equal("2 inaktiv", Assert.Single(month.FindAll(".inactive-count")).TextContent);
     }
 }
 

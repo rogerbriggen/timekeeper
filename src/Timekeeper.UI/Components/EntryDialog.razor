@@ -4,6 +4,10 @@
 
 <Modal @ref="_modal" Title="@Title" OnClosed="OnClosed">
     <form @onsubmit="SaveAsync" novalidate>
+        @if (Activates)
+        {
+            <p class="hint">@L["ActivateHint"]</p>
+        }
         <label>
             <span>@L["Date"]</span>
             <input type="date" name="date" value="@_date" @onchange="e => _date = e.Value as string ?? string.Empty" required />
@@ -48,7 +52,7 @@
             }
             <span class="spacer"></span>
             <button type="button" class="button cancel" @onclick="() => _modal!.CloseAsync()">@L["Cancel"]</button>
-            <button type="submit" class="button primary" disabled="@_busy">@L["Save"]</button>
+            <button type="submit" class="button primary" disabled="@_busy">@L[Activates ? "Activate" : "Save"]</button>
         </div>
     </form>
 </Modal>
@@ -72,7 +76,10 @@
 
     [Parameter] public EventCallback OnClosed { get; set; }
 
-    private string Title => L[(Kind, Existing is null) switch
+    // Saving an inactive timestamp activates it.
+    private bool Activates => Existing is { IsInactive: true };
+
+    private string Title => Activates ? L["ActivateTimestamp"] : L[(Kind, Existing is null) switch
     {
         (EntryKind.Timestamp, true) => "AddTimestamp",
         (EntryKind.Timestamp, false) => "EditTimestamp",

@@ -20,6 +20,7 @@ A MAUI Blazor Hybrid app can reuse `Core` and `UI`. It has to implement the host
 - A timestamp is a local time with its UTC offset, cut to the whole minute. `TimeEntry.Date` is the local date of the timestamp.
 - A day is self-contained. Its timestamps are sorted by instant and paired 1–2, 3–4, ...
 - An open last timestamp runs until now if the day is today (never less than zero), otherwise it counts zero and the day is incomplete.
+- An inactive timestamp (`IsInactive`) is only shown. It is left out of pairs, totals, state, due days and the first recorded day. Activating or editing it makes it a normal timestamp.
 - Worked time = sum of slices + sum of durations (which may be negative).
 - A period's target only includes days that are due. Not due are future days without entries, and days before the first entry ever recorded.
 - "Now" and the local time zone always come from an injected `TimeProvider`.
@@ -48,3 +49,4 @@ A MAUI Blazor Hybrid app can reuse `Core` and `UI`. It has to implement the host
 
 - `/add` adds the current time, `/add?date=2026-12-24&time=08:15&note=Text` a specific one. The page then replaces itself in the browser history, so that a reload does not add another timestamp, and offers to undo.
 - `POST /api/v1/stamps` does the same directly in the backend, for iPhone Shortcuts.
+- Both accept `inactive`, for automations whose time is only approximate.
