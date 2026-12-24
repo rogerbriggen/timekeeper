@@ -1,0 +1,4 @@
+# Database of a development run. No folder pattern: "data/" would also match the source folder "Data" on Windows.
+*.db
+*.db-shm
+*.db-wal
