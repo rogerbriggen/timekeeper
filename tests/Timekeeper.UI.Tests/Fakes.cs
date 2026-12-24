@@ -17,6 +17,12 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
 
     public bool Fails { get; set; }
 
+    /// <summary>Lets a test change the store between reading and writing an entry.</summary>
+    public Action? BeforeReplace { get; set; }
+
+    /// <summary>Makes loading and saving settings asynchronous, so that calls can overlap.</summary>
+    public bool SlowSettings { get; set; }
+
     public IReadOnlyList<TimeEntry> All => [.. _entries.Values.Select(s => s.Entry)];
 
     public IReadOnlyList<TimeEntry> Active => [.. All.Where(e => !e.IsDeleted)];
@@ -34,6 +40,18 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
     {
         _entries[entry.Id] = new StoredEntry(entry, true);
         return Task.CompletedTask;
+    }
+
+    public Task<bool> TryReplaceLocalAsync(TimeEntry entry, DateTimeOffset expectedModifiedAt, CancellationToken ct = default)
+    {
+        BeforeReplace?.Invoke();
+        if (_entries.GetValueOrDefault(entry.Id)?.Entry.ModifiedAt != expectedModifiedAt)
+        {
+            return Task.FromResult(false);
+        }
+
+        _entries[entry.Id] = new StoredEntry(entry, true);
+        return Task.FromResult(true);
     }
 
     public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default) =>
@@ -60,12 +78,25 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
         return Task.CompletedTask;
     }
 
-    public Task<AppSettings> LoadAsync(CancellationToken ct = default) => Task.FromResult(Settings);
-
-    public Task SaveAsync(AppSettings settings, CancellationToken ct = default)
+    public async Task<AppSettings> LoadAsync(CancellationToken ct = default)
     {
+        var settings = Settings;
+        if (SlowSettings)
+        {
+            await Task.Delay(20, ct);
+        }
+
+        return settings;
+    }
+
+    public async Task SaveAsync(AppSettings settings, CancellationToken ct = default)
+    {
+        if (SlowSettings)
+        {
+            await Task.Delay(20, ct);
+        }
+
         Settings = settings;
-        return Task.CompletedTask;
     }
 }
 

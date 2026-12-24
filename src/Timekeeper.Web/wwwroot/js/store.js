@@ -98,6 +98,21 @@ export async function put(recordJson) {
     }
 }
 
+export function replace(recordJson, expectedModified) {
+    const record = JSON.parse(recordJson);
+    return transaction('entries', 'readwrite', (tx, result) => {
+        const entries = tx.objectStore('entries');
+        read(entries.get(record.id), stored => {
+            const unchanged = stored?.modified === expectedModified;
+            if (unchanged) {
+                entries.put({ ...record, dirty: 1 });
+            }
+
+            result(unchanged);
+        });
+    });
+}
+
 export const getDirty = max => transaction('entries', 'readonly', (tx, result) =>
     read(tx.objectStore('entries').index('dirty').getAll(null, max), records => result(toArray(records))));
 

@@ -22,6 +22,12 @@ public interface IEntryStore
     /// <summary>Stores a local change and marks it dirty.</summary>
     Task PutLocalAsync(TimeEntry entry, CancellationToken ct = default);
 
+    /// <summary>
+    /// Stores a local change of an existing entry and marks it dirty, but only if the stored version still has
+    /// the given <see cref="TimeEntry.ModifiedAt"/>. Returns false, and changes nothing, if it does not.
+    /// </summary>
+    Task<bool> TryReplaceLocalAsync(TimeEntry entry, DateTimeOffset expectedModifiedAt, CancellationToken ct = default);
+
     Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default);
 
     /// <summary>

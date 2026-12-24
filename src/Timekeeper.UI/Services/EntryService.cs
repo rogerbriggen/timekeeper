@@ -46,16 +46,29 @@ public sealed class EntryService(
 
     public Task<TimeEntry?> RestoreAsync(Guid id) => ChangeAsync(id, e => e.IsDeleted ? factory.Restore(e) : null);
 
-    // Reads the stored version, so that a change received by sync in the meantime keeps its ModifiedAt order.
+    // Sync can store a newer version between reading and writing. The change is then repeated on that version;
+    // otherwise it could be older than what it replaces, and the backend would discard it.
     private async Task<TimeEntry?> ChangeAsync(Guid id, Func<TimeEntry, TimeEntry?> change)
     {
-        var existing = await store.GetAsync(id);
-        return existing is not null && change(existing) is { } changed ? await StoreAsync(changed) : null;
+        while (await store.GetAsync(id) is { } existing && change(existing) is { } changed)
+        {
+            if (await store.TryReplaceLocalAsync(changed, existing.ModifiedAt))
+            {
+                return Stored(changed);
+            }
+        }
+
+        return null;
     }
 
     private async Task<TimeEntry> StoreAsync(TimeEntry entry)
     {
         await store.PutLocalAsync(entry);
+        return Stored(entry);
+    }
+
+    private TimeEntry Stored(TimeEntry entry)
+    {
         sync.RequestSync();
         Changed?.Invoke();
         return entry;

@@ -51,6 +51,9 @@ internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStor
     public async Task PutLocalAsync(TimeEntry entry, CancellationToken ct = default) =>
         await InvokeVoidAsync("put", ct, JsonSerializer.Serialize(Record(entry), StoreJsonContext.Default.EntryRecord));
 
+    public Task<bool> TryReplaceLocalAsync(TimeEntry entry, DateTimeOffset expectedModifiedAt, CancellationToken ct = default) =>
+        InvokeAsync<bool>("replace", ct, JsonSerializer.Serialize(Record(entry), StoreJsonContext.Default.EntryRecord), Ticks(expectedModifiedAt));
+
     public async Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default) =>
         ReadEntries(await InvokeAsync<string>("getDirty", ct, max));
 
@@ -58,7 +61,7 @@ internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStor
         InvokeVoidAsync(
             "applySync",
             ct,
-            JsonSerializer.Serialize([.. pushed.Select(e => new PushedKey(e.Id.ToString(), Ticks(e)))], StoreJsonContext.Default.ListPushedKey),
+            JsonSerializer.Serialize([.. pushed.Select(e => new PushedKey(e.Id.ToString(), Ticks(e.ModifiedAt)))], StoreJsonContext.Default.ListPushedKey),
             JsonSerializer.Serialize([.. received.Select(Record)], StoreJsonContext.Default.ListEntryRecord),
             JsonSerializer.Serialize(state, CoreJsonContext.Default.SyncState));
 
@@ -80,13 +83,13 @@ internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStor
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private static string Ticks(TimeEntry entry) => entry.ModifiedAt.UtcTicks.ToString("D19", CultureInfo.InvariantCulture);
+    private static string Ticks(DateTimeOffset modifiedAt) => modifiedAt.UtcTicks.ToString("D19", CultureInfo.InvariantCulture);
 
     private static EntryRecord Record(TimeEntry entry) => new(
         entry.Id.ToString(),
         Iso(entry.Date),
         entry.IsDeleted ? null : Iso(entry.Date),
-        Ticks(entry),
+        Ticks(entry.ModifiedAt),
         JsonSerializer.Serialize(entry, CoreJsonContext.Default.TimeEntry));
 
     private static List<TimeEntry> ReadEntries(string json) =>

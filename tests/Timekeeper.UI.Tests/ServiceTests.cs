@@ -29,6 +29,24 @@ public sealed class EntryServiceTests : AppContextBase
     }
 
     [Fact]
+    public async Task An_edit_racing_with_sync_is_based_on_the_received_version()
+    {
+        var service = Get<EntryService>();
+        var added = await service.AddTimestampAsync(Today, new TimeOnly(8, 0), null);
+        var received = added with { Note = "other device", ModifiedAt = added.ModifiedAt.AddHours(1) };
+        Store.BeforeReplace = () =>
+        {
+            Store.BeforeReplace = null;
+            _ = Store.ApplySyncAsync([], [received], new(Guid.NewGuid(), 1));
+        };
+
+        var edited = await service.EditTimestampAsync(added.Id, Today, new TimeOnly(9, 0), "mine");
+
+        Assert.True(edited!.ModifiedAt > received.ModifiedAt);
+        Assert.Equal(edited, Assert.Single(Store.All));
+    }
+
+    [Fact]
     public async Task A_deleted_or_unknown_entry_cannot_be_changed()
     {
         var service = Get<EntryService>();
@@ -137,6 +155,20 @@ public sealed class ExportServiceTests : AppContextBase
 
 public sealed class SettingsServiceTests : AppContextBase
 {
+    [Fact]
+    public async Task Overlapping_changes_do_not_undo_each_other()
+    {
+        var service = Get<SettingsService>();
+        Store.SlowSettings = true;
+
+        await Task.WhenAll(
+            service.UpdateAsync(s => s with { Language = "de" }),
+            service.UpdateAsync(s => s with { Work = s.Work with { WorkdayMinutes = 504 } }));
+
+        Assert.Equal("de", Store.Settings.Language);
+        Assert.Equal(504, Store.Settings.Work.WorkdayMinutes);
+    }
+
     [Fact]
     public async Task A_change_keeps_what_another_tab_has_saved_in_the_meantime()
     {

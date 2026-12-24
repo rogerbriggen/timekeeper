@@ -27,6 +27,17 @@ internal sealed class MemoryEntryStore : IEntryStore
         return Task.CompletedTask;
     }
 
+    public Task<bool> TryReplaceLocalAsync(TimeEntry entry, DateTimeOffset expectedModifiedAt, CancellationToken ct = default)
+    {
+        if (_entries.GetValueOrDefault(entry.Id)?.Entry.ModifiedAt != expectedModifiedAt)
+        {
+            return Task.FromResult(false);
+        }
+
+        _entries[entry.Id] = new StoredEntry(entry, true);
+        return Task.FromResult(true);
+    }
+
     public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<TimeEntry>>(
             [.. _entries.Values.Where(s => s.IsDirty).Select(s => s.Entry).OrderBy(e => e.Id).Take(max)]);
