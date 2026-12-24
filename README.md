@@ -8,7 +8,7 @@ An optional ASP.NET Core backend keeps several devices in sync.
 - **Add hours directly**, positive or negative, for example `-0:30` for a break.
 - **Day, week and month view** with worked time, target and difference to the workday.
 - **Offline first.** All data is stored on the device (IndexedDB); sync runs in the background.
-- **Export** as Excel, CSV or JSON.
+- **Export** as Excel, PDF, CSV or JSON; the month view creates a PDF of the month with one tap.
 - **Links and shortcuts** to add a timestamp automatically, also as an inactive one which you confirm later.
 - **German and English**, light and dark.
 

@@ -26,7 +26,7 @@
         <legend>@L["FileFormat"]</legend>
         @foreach (var format in Enum.GetValues<ExportFormat>())
         {
-            <label><input type="radio" name="format" value="@format" checked="@(format == _format)" @onchange="() => _format = format" /><span>@(format == ExportFormat.Csv ? "CSV" : format == ExportFormat.Json ? "JSON" : "Excel")</span></label>
+            <label><input type="radio" name="format" value="@format" checked="@(format == _format)" @onchange="() => _format = format" /><span>@(format == ExportFormat.Excel ? "Excel" : format.ToString().ToUpperInvariant())</span></label>
         }
     </fieldset>
 

@@ -71,6 +71,7 @@
   <data name="LastSuccess" xml:space="preserve"><value>Last successful sync: {0}</value></data>
   <data name="Links" xml:space="preserve"><value>Links and shortcuts</value></data>
   <data name="MainNavigation" xml:space="preserve"><value>Main navigation</value></data>
+  <data name="MonthAsPdf" xml:space="preserve"><value>Month as PDF</value></data>
   <data name="MonthTotal" xml:space="preserve"><value>Month total</value></data>
   <data name="NavExport" xml:space="preserve"><value>Export</value></data>
   <data name="NavSettings" xml:space="preserve"><value>Settings</value></data>
@@ -86,6 +87,12 @@
   <data name="Note" xml:space="preserve"><value>Note</value></data>
   <data name="NothingAdded" xml:space="preserve"><value>Nothing was added.</value></data>
   <data name="Out" xml:space="preserve"><value>Out</value></data>
+  <data name="PdfCreated" xml:space="preserve"><value>Created on {0}</value></data>
+  <data name="PdfInactiveOmitted" xml:space="preserve"><value>Inactive timestamps not included: {0}</value></data>
+  <data name="PdfPage" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="PdfTimes" xml:space="preserve"><value>Times</value></data>
+  <data name="PdfTitle" xml:space="preserve"><value>Working time {0}</value></data>
+  <data name="PdfTitleRange" xml:space="preserve"><value>Working time {0} – {1}</value></data>
   <data name="PresetLastMonth" xml:space="preserve"><value>Last month</value></data>
   <data name="PresetThisMonth" xml:space="preserve"><value>This month</value></data>
   <data name="PresetThisWeek" xml:space="preserve"><value>This week</value></data>
