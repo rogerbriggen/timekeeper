@@ -1,0 +1,50 @@
+# Architecture
+
+```
+Timekeeper.Core    Model, calculation, export, sync client. No UI, no browser, no database.
+Timekeeper.UI      Razor class library: pages, components, texts, application services.
+Timekeeper.Web     Blazor WebAssembly host (PWA): IndexedDB, file download, manifest, service worker.
+Timekeeper.Server  ASP.NET Core: sync API, stamp endpoint, SQLite, serves Timekeeper.Web.
+```
+
+References: `UI -> Core`, `Web -> UI`, `Server -> Core, Web`.
+
+A MAUI Blazor Hybrid app can reuse `Core` and `UI`. It has to implement the host interfaces: `IEntryStore`,
+`ISettingsStore` and `IPlatform`. Nothing in `UI` may therefore use browser storage, JavaScript or
+`WebAssembly` packages directly.
+
+## Rules
+
+### Time
+
+- A timestamp is a local time with its UTC offset, cut to the whole minute. `TimeEntry.Date` is the local date of the timestamp.
+- A day is self-contained. Its timestamps are sorted by instant and paired 1–2, 3–4, ...
+- An open last timestamp runs until now if the day is today (never less than zero), otherwise it counts zero and the day is incomplete.
+- Worked time = sum of slices + sum of durations (which may be negative).
+- A period's target only includes days that are due. Not due are future days without entries, and days before the first entry ever recorded.
+- "Now" and the local time zone always come from an injected `TimeProvider`.
+
+### Changes
+
+- Every change goes through `EntryFactory` (Core), which validates and sets `ModifiedAt` to `max(now, previous + 1 ms)`. An edit is therefore always newer than what it replaces, even if the clocks of two devices differ.
+- Deleting sets `IsDeleted` and keeps the entry as a tombstone.
+
+### Sync
+
+- Offline first: the app reads and writes only the local store. Sync runs in the background and its failure never blocks the user.
+- `POST /api/v1/sync` pushes up to 500 local changes and returns everything above the client's cursor, in pages.
+- Last write wins by `ModifiedAt`. If equal, the version on the server stays. If a pushed entry loses, the response contains the server version.
+- The server gives each accepted change a revision from a counter per user, in the same transaction as the change. The cursor is the highest revision received.
+- Each user's data set has a random id. If the client's id differs (other server, other key, restored database), the server answers `ResetRequired`; the client marks everything dirty and starts from cursor 0.
+- Settings are not synced.
+
+### Authentication
+
+- The API only depends on the claim `NameIdentifier` of the authenticated user, read through `ICurrentUser`. All rows carry that user id.
+- Today one authentication scheme exists: `ApiKey` (header `X-Api-Key`), which maps the configured key to the configured user id.
+- For Entra: add `AddJwtBearer` next to it, add the scheme to the authorization policy `TimekeeperApi`, and map the object id claim to `NameIdentifier`. In the app, add another implementation of `ISyncAuthenticator`, which adds the credentials to each request. Endpoints, database and sync protocol stay the same.
+
+### Links and shortcuts
+
+- `/add` adds the current time, `/add?date=2026-12-24&time=08:15&note=Text` a specific one. The page then replaces itself in the browser history, so that a reload does not add another timestamp, and offers to undo.
+- `POST /api/v1/stamps` does the same directly in the backend, for iPhone Shortcuts.

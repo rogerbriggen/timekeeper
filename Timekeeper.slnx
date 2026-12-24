@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Timekeeper.Core/Timekeeper.Core.csproj" />
+    <Project Path="src/Timekeeper.Server/Timekeeper.Server.csproj" />
+    <Project Path="src/Timekeeper.UI/Timekeeper.UI.csproj" />
+    <Project Path="src/Timekeeper.Web/Timekeeper.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Timekeeper.Core.Tests/Timekeeper.Core.Tests.csproj" />
+    <Project Path="tests/Timekeeper.Server.Tests/Timekeeper.Server.Tests.csproj" />
+    <Project Path="tests/Timekeeper.UI.Tests/Timekeeper.UI.Tests.csproj" />
+  </Folder>
+</Solution>
