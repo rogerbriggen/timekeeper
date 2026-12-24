@@ -1,0 +1,20 @@
+@inject EntryService Entries
+@inject IStringLocalizer<Texts> L
+
+<section class="card totals" aria-label="@Label">
+    <dl class="summary">
+        <div><dt>@L["Worked"]</dt><dd class="worked">@DurationFormat.Format(Period.WorkedMinutes)</dd></div>
+        <div><dt>@L["Target"]</dt><dd class="target">@DurationFormat.Format(Period.DueTargetMinutes)</dd></div>
+        <div><dt>@L["Difference"]</dt><dd><Difference Minutes="@(Period.Days.Any(d => d.IsDue) ? Period.DifferenceMinutes : null)" /></dd></div>
+    </dl>
+    @if (Period.To >= Entries.Today)
+    {
+        <p class="hint">@L["DueHint", DurationFormat.Format(Period.FullTargetMinutes)]</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PeriodSummary Period { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+}

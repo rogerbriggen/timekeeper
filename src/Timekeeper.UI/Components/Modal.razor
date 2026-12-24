@@ -1,0 +1,33 @@
+@inject IPlatform Platform
+
+<dialog @ref="_dialog" class="dialog" aria-labelledby="@_titleId" @onclose="Closed">
+    <h2 id="@_titleId">@Title</h2>
+    @ChildContent
+</dialog>
+
+@code {
+    private readonly string _titleId = $"dialog-{Guid.NewGuid():N}";
+    private ElementReference _dialog;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public EventCallback OnClosed { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Platform.ShowModalAsync(_dialog);
+        }
+    }
+
+    public async Task CloseAsync()
+    {
+        await Platform.CloseModalAsync(_dialog);
+        await Closed();
+    }
+
+    private Task Closed() => OnClosed.InvokeAsync();
+}

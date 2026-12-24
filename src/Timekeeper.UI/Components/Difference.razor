@@ -1,0 +1,14 @@
+@inject IStringLocalizer<Texts> L
+
+@if (Minutes is { } minutes)
+{
+    <span class="diff @(minutes < 0 ? "negative" : minutes > 0 ? "positive" : "")">@DurationFormat.Format(minutes, showPlus: true)</span>
+}
+else
+{
+    <span class="diff none"><span aria-hidden="true">–</span><span class="visually-hidden">@L["NoDifference"]</span></span>
+}
+
+@code {
+    [Parameter] public int? Minutes { get; set; }
+}

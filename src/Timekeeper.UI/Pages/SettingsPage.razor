@@ -1,0 +1,206 @@
+@page "/settings"
+@implements IDisposable
+@inject SettingsService Settings
+@inject SyncService Sync
+@inject IPlatform Platform
+@inject IStringLocalizer<Texts> L
+
+<PageTitle>@L["NavSettings"] – Timekeeper</PageTitle>
+
+<h1 tabindex="-1">@L["NavSettings"]</h1>
+<p class="hint">@L["SavedAutomatically"]</p>
+
+@if (_settings is { } settings)
+{
+    <section class="card">
+        <h2>@L["WorkTime"]</h2>
+        <label>
+            <span>@L["WorkdayLength"]</span>
+            <input type="text" name="workday" autocomplete="off" maxlength="16"
+                   aria-invalid="@(_workdayError ? "true" : "false")" value="@_workday" @onchange="SetWorkdayAsync" />
+        </label>
+        @if (_workdayError)
+        {
+            <p class="error" role="alert">@L["ErrorWorkday"]</p>
+        }
+        <fieldset>
+            <legend>@L["Workdays"]</legend>
+            <div class="chips">
+                @foreach (var day in Week)
+                {
+                    var selected = settings.Work.Workdays.Contains(day);
+                    <button type="button" class="chip workday" aria-pressed="@(selected ? "true" : "false")"
+                            aria-label="@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day)" @onclick="() => ToggleAsync(day)">
+                        @CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day)
+                    </button>
+                }
+            </div>
+        </fieldset>
+    </section>
+
+    <section class="card">
+        <h2>@L["Language"]</h2>
+        <label>
+            <span class="visually-hidden">@L["Language"]</span>
+            <select name="language" value="@(settings.Language ?? "")" @onchange="SetLanguageAsync">
+                <option value="">@L["LanguageAuto"]</option>
+                <option value="de" lang="de">Deutsch</option>
+                <option value="en" lang="en">English</option>
+            </select>
+        </label>
+    </section>
+
+    <section class="card">
+        <h2>@L["Sync"]</h2>
+        <label class="toggle">
+            <input type="checkbox" name="sync-enabled" checked="@settings.Sync.Enabled" @onchange="SetEnabledAsync" />
+            <span>@L["SyncEnable"]</span>
+        </label>
+        <label>
+            <span>@L["ServerUrl"]</span>
+            <input type="url" name="server" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@L["ServerUrlSameOrigin"]"
+                   aria-invalid="@(_serverError ? "true" : "false")" value="@_server" @onchange="SetServerAsync" />
+        </label>
+        @if (_serverError)
+        {
+            <p class="error" role="alert">@L["ErrorServerUrl"]</p>
+        }
+        <label>
+            <span>@L["ApiKey"]</span>
+            <input type="password" name="api-key" autocomplete="off" value="@settings.Sync.ApiKey" @onchange="SetKeyAsync" />
+        </label>
+        <p class="sync-status" role="status">
+            @SyncStatusText
+            @if (Sync.LastSuccess is { } last)
+            {
+                <br /><span class="hint">@L["LastSuccess", last.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)]</span>
+            }
+        </p>
+        <button type="button" class="button sync-now" disabled="@(!settings.Sync.Enabled || Sync.IsRunning)" @onclick="() => Sync.SyncNowAsync()">@L["SyncNow"]</button>
+    </section>
+
+    <section class="card">
+        <h2>@L["Links"]</h2>
+        <p>@L["AddLinkText"]</p>
+        <p><code class="add-link">@AddLink</code></p>
+        <button type="button" class="button copy" @onclick="CopyAsync">@L["CopyLink"]</button>
+        @if (_copied is { } copied)
+        {
+            <p class="@(copied ? "success" : "error")" role="status">@L[copied ? "Copied" : "CopyFailed"]</p>
+        }
+        <p>@L["AddLinkParameters"]</p>
+        <p><code>@(AddLink)?date=2026-12-24&amp;time=08:15&amp;note=@L["ExampleNote"]</code></p>
+
+        <h3>@L["ShortcutsTitle"]</h3>
+        <ol>
+            <li>@L["Shortcut1"]</li>
+            <li>@L["Shortcut2"]</li>
+            <li>@L["Shortcut3"] <code class="stamp-url">@StampUrl</code></li>
+            <li>@L["Shortcut4"]</li>
+            <li>@L["Shortcut5"] <code>@ApiRoutes.ApiKeyHeader</code></li>
+            <li>@L["Shortcut6"]</li>
+        </ol>
+        <p class="hint">@L["IosStorageHint"]</p>
+    </section>
+}
+
+@code {
+    private static readonly DayOfWeek[] Week =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    private AppSettings? _settings;
+    private string _workday = "";
+    private string? _server;
+    private bool _workdayError;
+    private bool _serverError;
+    private bool? _copied;
+
+    private string AddLink => Platform.AppUrl + "add";
+
+    private string StampUrl =>
+        (string.IsNullOrWhiteSpace(_settings?.Sync.ServerUrl) ? Platform.AppUrl : _settings.Sync.ServerUrl.Trim()).TrimEnd('/') + ApiRoutes.Stamps;
+
+    private string SyncStatusText => _settings is not { Sync.Enabled: true } ? L["SyncDisabled"]
+        : Sync.IsRunning ? L["SyncRunning"]
+        : Sync.HasFailed ? L["SyncFailed"]
+        : Sync.LastResult is { } result ? L[$"Sync{result.Status}"]
+        : L["SyncNotYet"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sync.StateChanged += Refresh;
+        _settings = await Settings.GetAsync();
+        _workday = DurationFormat.Format(_settings.Work.WorkdayMinutes);
+        _server = _settings.Sync.ServerUrl;
+    }
+
+    private async Task SaveAsync(Func<AppSettings, AppSettings> change) => _settings = await Settings.UpdateAsync(change);
+
+    private async Task SetWorkdayAsync(ChangeEventArgs e)
+    {
+        _workday = e.Value as string ?? "";
+        _workdayError = !DurationFormat.TryParse(_workday, out var minutes) || minutes <= 0 || minutes > TimeEntry.MaxAbsoluteMinutes;
+        if (!_workdayError)
+        {
+            _workday = DurationFormat.Format(minutes);
+            await SaveAsync(s => s with { Work = s.Work with { WorkdayMinutes = minutes } });
+        }
+    }
+
+    private Task ToggleAsync(DayOfWeek day) => SaveAsync(s => s with
+    {
+        Work = s.Work with
+        {
+            Workdays = [.. Week.Where(d => d == day ? !s.Work.Workdays.Contains(d) : s.Work.Workdays.Contains(d))],
+        },
+    });
+
+    private async Task SetLanguageAsync(ChangeEventArgs e)
+    {
+        var language = e.Value as string;
+        await SaveAsync(s => s with { Language = language is "de" or "en" ? language : null });
+        await Platform.ReloadAsync();
+    }
+
+    private Task SetEnabledAsync(ChangeEventArgs e) => SaveSyncAsync(s => s with { Enabled = e.Value is true });
+
+    private async Task SetServerAsync(ChangeEventArgs e)
+    {
+        _server = (e.Value as string)?.Trim();
+        _serverError = !string.IsNullOrEmpty(_server)
+            && !(Uri.TryCreate(_server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
+        if (!_serverError)
+        {
+            await SaveSyncAsync(s => s with { ServerUrl = string.IsNullOrEmpty(_server) ? null : _server });
+        }
+    }
+
+    private Task SetKeyAsync(ChangeEventArgs e)
+    {
+        var key = (e.Value as string)?.Trim();
+        return SaveSyncAsync(s => s with { ApiKey = string.IsNullOrEmpty(key) ? null : key });
+    }
+
+    private async Task SaveSyncAsync(Func<SyncSettings, SyncSettings> change)
+    {
+        await SaveAsync(s => s with { Sync = change(s.Sync) });
+        Sync.RequestSync();
+    }
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await Platform.CopyTextAsync(AddLink);
+            _copied = true;
+        }
+        catch (Exception)
+        {
+            _copied = false;
+        }
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Sync.StateChanged -= Refresh;
+}

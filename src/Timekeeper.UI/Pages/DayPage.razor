@@ -1,0 +1,162 @@
+@page "/"
+@page "/day/{DateText}"
+@inherits LiveComponent
+@inject ToastService Toasts
+@inject NavigationManager Navigation
+@inject IStringLocalizer<Texts> L
+
+<PageTitle>@(_day is null ? "Timekeeper" : $"{Format.ShortDate(_day.Date)} – Timekeeper")</PageTitle>
+
+@if (_day is { } day)
+{
+    <PeriodNav Current="day" Date="day.Date" Today="_today" Title="@Format.LongDate(day.Date)" />
+
+    <section class="stamp-section">
+        <button type="button" class="button primary stamp" disabled="@_busy" @onclick="StampAsync">
+            <span>@L["StampNow"]</span>
+            <small class="next">@L[_nextIsIn ? "NextIn" : "NextOut"]</small>
+        </button>
+        @if (day.Date != _today)
+        {
+            <p class="hint other-day">@L["StampsToToday", Format.ShortDate(_today)] <a href="">@L["GoToToday"]</a></p>
+        }
+        @if (_error)
+        {
+            <p class="error" role="alert">@L["ErrorSave"]</p>
+        }
+    </section>
+
+    <section class="card" aria-label="@L["Summary"]">
+        <dl class="summary">
+            <div><dt>@L["Worked"]</dt><dd class="worked">@DurationFormat.Format(day.WorkedMinutes)</dd></div>
+            <div><dt>@L["Target"]</dt><dd class="target">@DurationFormat.Format(day.TargetMinutes)</dd></div>
+            <div><dt>@L["Difference"]</dt><dd><Difference Minutes="day.DifferenceMinutes" /></dd></div>
+        </dl>
+        @if (day.State != DayState.Complete)
+        {
+            <p class="state @day.State.ToString().ToLowerInvariant()">
+                <strong>@L[$"State{day.State}"]</strong> – @L[$"State{day.State}Hint"]
+            </p>
+        }
+    </section>
+
+    <section aria-labelledby="entries-title">
+        <h2 id="entries-title">@L["Entries"]</h2>
+        @if (day.Entries.Count == 0)
+        {
+            <p class="hint">@L["NoEntries"]</p>
+        }
+        else
+        {
+            <ul class="entries">
+                @foreach (var slice in day.Slices)
+                {
+                    @Stamp(slice.Start, true, null)
+                    @if (slice.End is { } end)
+                    {
+                        @Stamp(end, false, slice.Minutes)
+                    }
+                    else if (day.State == DayState.Running)
+                    {
+                        <li class="open-slice">@L["RunningSince", DurationFormat.Format(slice.Minutes)]</li>
+                    }
+                }
+                @foreach (var entry in day.Entries.Where(e => e.Kind == EntryKind.Duration))
+                {
+                    <li @key="entry.Id">
+                        <button type="button" class="entry duration" @onclick="() => Edit(entry)">
+                            <span class="tag">@L["Hours"]</span>
+                            <span class="time">@DurationFormat.Format(entry.DurationMinutes!.Value, showPlus: true)</span>
+                            <span class="note">@entry.Note</span>
+                            <span class="visually-hidden">@L["EditHint"]</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        <div class="actions">
+            <button type="button" class="button add-timestamp" @onclick="() => Add(EntryKind.Timestamp)">@L["AddTimestamp"]</button>
+            <button type="button" class="button add-hours" @onclick="() => Add(EntryKind.Duration)">@L["AddHours"]</button>
+        </div>
+    </section>
+}
+
+@if (_dialog is { } dialog)
+{
+    <EntryDialog @key="dialog" Kind="dialog.Kind" Existing="dialog.Existing" Date="dialog.Date" OnClosed="() => _dialog = null" />
+}
+
+@code {
+    private DaySummary? _day;
+    private DateOnly _today;
+    private bool _nextIsIn = true;
+    private bool _busy;
+    private bool _error;
+    private DialogRequest? _dialog;
+
+    [Parameter] public string? DateText { get; set; }
+
+    protected override async Task<Action> FetchAsync()
+    {
+        var today = Entries.Today;
+        var date = Format.TryParseDate(DateText, out var parsed) ? parsed : today;
+        var day = (await Entries.LoadAsync(date, date)).Summary.Days[0];
+        var todays = date == today ? day : (await Entries.LoadAsync(today, today)).Summary.Days[0];
+        return () =>
+        {
+            _day = day;
+            _today = today;
+            _nextIsIn = todays.Entries.Count(e => e.Kind == EntryKind.Timestamp) % 2 == 0;
+        };
+    }
+
+    private async Task StampAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = false;
+        try
+        {
+            var entries = Entries;
+            var entry = await entries.StampNowAsync();
+            Toasts.Show(L[entry.Date != _day!.Date ? "StampedToday" : "Stamped", Format.Time(entry)],
+                L["Undo"], () => entries.DeleteAsync(entry.Id));
+            if (entry.Date != _day.Date)
+            {
+                Navigation.NavigateTo("");
+            }
+        }
+        catch (Exception)
+        {
+            _error = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Add(EntryKind kind) => _dialog = new DialogRequest(kind, null, _day!.Date);
+
+    private void Edit(TimeEntry entry) => _dialog = new DialogRequest(entry.Kind, entry, _day!.Date);
+
+    private RenderFragment Stamp(TimeEntry entry, bool isIn, int? sliceMinutes) =>
+        @<li @key="entry.Id">
+            <button type="button" class="entry timestamp @(isIn ? "in" : "out")" @onclick="() => Edit(entry)">
+                <span class="tag">@L[isIn ? "In" : "Out"]</span>
+                <span class="time">@Format.Time(entry)</span>
+                <span class="note">@entry.Note</span>
+                @if (sliceMinutes is { } minutes)
+                {
+                    <span class="slice">@DurationFormat.Format(minutes)</span>
+                }
+                <span class="visually-hidden">@L["EditHint"]</span>
+            </button>
+        </li>;
+
+    private sealed record DialogRequest(EntryKind Kind, TimeEntry? Existing, DateOnly Date);
+}

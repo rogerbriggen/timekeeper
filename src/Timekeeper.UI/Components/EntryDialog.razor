@@ -1,0 +1,196 @@
+@inject EntryService Entries
+@inject ToastService Toasts
+@inject IStringLocalizer<Texts> L
+
+<Modal @ref="_modal" Title="@Title" OnClosed="OnClosed">
+    <form @onsubmit="SaveAsync" novalidate>
+        <label>
+            <span>@L["Date"]</span>
+            <input type="date" name="date" value="@_date" @onchange="e => _date = e.Value as string ?? string.Empty" required />
+        </label>
+        @if (Kind == EntryKind.Timestamp)
+        {
+            <label>
+                <span>@L["Time"]</span>
+                <input type="time" name="time" value="@_time" @onchange="e => _time = e.Value as string ?? string.Empty" required autofocus />
+            </label>
+        }
+        else
+        {
+            <fieldset class="segmented">
+                <legend class="visually-hidden">@L["DurationSign"]</legend>
+                <label><input type="radio" name="sign" value="plus" checked="@(!_negative)" @onchange="() => _negative = false" /><span>+ @L["SignAdd"]</span></label>
+                <label><input type="radio" name="sign" value="minus" checked="@_negative" @onchange="() => _negative = true" /><span>− @L["SignSubtract"]</span></label>
+            </fieldset>
+            <label for="entry-duration">@L["Duration"]</label>
+            <div class="input-row">
+                <input id="entry-duration" type="text" name="duration" inputmode="decimal" autocomplete="off" maxlength="16"
+                       aria-describedby="duration-hint" @bind="_duration" @bind:event="oninput" autofocus />
+                @* The iOS decimal keypad has no colon either. *@
+                <button type="button" class="button" aria-label="@L["InsertColon"]" @onclick="AppendColon">:</button>
+            </div>
+            <p id="duration-hint" class="hint">@L["DurationHint"]</p>
+        }
+        <label>
+            <span>@L["Note"]</span>
+            <input type="text" name="note" maxlength="@TimeEntry.MaxNoteLength" @bind="_note" />
+        </label>
+
+        @if (_error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+
+        <div class="actions">
+            @if (Existing is not null)
+            {
+                <button type="button" class="button danger delete" disabled="@_busy" @onclick="DeleteAsync">@L["Delete"]</button>
+            }
+            <span class="spacer"></span>
+            <button type="button" class="button cancel" @onclick="() => _modal!.CloseAsync()">@L["Cancel"]</button>
+            <button type="submit" class="button primary" disabled="@_busy">@L["Save"]</button>
+        </div>
+    </form>
+</Modal>
+
+@code {
+    private Modal? _modal;
+    private string _date = "";
+    private string _time = "";
+    private string _duration = "";
+    private string? _note;
+    private bool _negative;
+    private bool _busy;
+    private string? _error;
+
+    [Parameter, EditorRequired] public EntryKind Kind { get; set; }
+
+    /// <summary>The entry to edit, or null to add one.</summary>
+    [Parameter] public TimeEntry? Existing { get; set; }
+
+    [Parameter, EditorRequired] public DateOnly Date { get; set; }
+
+    [Parameter] public EventCallback OnClosed { get; set; }
+
+    private string Title => L[(Kind, Existing is null) switch
+    {
+        (EntryKind.Timestamp, true) => "AddTimestamp",
+        (EntryKind.Timestamp, false) => "EditTimestamp",
+        (_, true) => "AddHours",
+        _ => "EditHours",
+    }];
+
+    // Only once: the page re-renders while the dialog is open and must not overwrite the input.
+    protected override void OnInitialized()
+    {
+        _date = Format.Iso(Existing?.Date ?? Date);
+        _time = Existing?.Timestamp is { } t ? t.ToString("HH:mm", CultureInfo.InvariantCulture) : "";
+        _note = Existing?.Note;
+        if (Existing?.DurationMinutes is { } minutes)
+        {
+            _negative = minutes < 0;
+            _duration = DurationFormat.Format(Math.Abs(minutes));
+        }
+    }
+
+    private void AppendColon()
+    {
+        if (!_duration.Contains(':'))
+        {
+            _duration += ":";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        if (!Format.TryParseDate(_date, out var date))
+        {
+            _error = L["ErrorDate"];
+            return;
+        }
+
+        TimeOnly time = default;
+        var minutes = 0;
+        if (Kind == EntryKind.Timestamp)
+        {
+            if (!Format.TryParseTime(_time, out time))
+            {
+                _error = L["ErrorTime"];
+                return;
+            }
+        }
+        else
+        {
+            if (!DurationFormat.TryParse(_duration, out minutes) || minutes == 0 || Math.Abs(minutes) > TimeEntry.MaxAbsoluteMinutes)
+            {
+                _error = L["ErrorDuration"];
+                return;
+            }
+
+            // A typed minus sign counts as well as the choice above.
+            minutes = _negative || minutes < 0 ? -Math.Abs(minutes) : minutes;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var saved = (Kind, Existing) switch
+            {
+                (EntryKind.Timestamp, null) => await Entries.AddTimestampAsync(date, time, _note),
+                (EntryKind.Timestamp, { } e) => await Entries.EditTimestampAsync(e.Id, date, time, _note),
+                (_, null) => await Entries.AddDurationAsync(date, minutes, _note),
+                (_, { } e) => await Entries.EditDurationAsync(e.Id, date, minutes, _note),
+            };
+            if (saved is null)
+            {
+                _error = L["ErrorGone"];
+                return;
+            }
+
+            if (saved.Date != Date)
+            {
+                Toasts.Show(L["SavedOnDay", Format.ShortDate(saved.Date)]);
+            }
+
+            await _modal!.CloseAsync();
+        }
+        catch (Exception)
+        {
+            _error = L["ErrorSave"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _busy = true;
+        try
+        {
+            var id = Existing!.Id;
+            if (await Entries.DeleteAsync(id) is not null)
+            {
+                var entries = Entries;
+                Toasts.Show(L["EntryDeleted"], L["Undo"], () => entries.RestoreAsync(id));
+            }
+
+            await _modal!.CloseAsync();
+        }
+        catch (Exception)
+        {
+            _error = L["ErrorSave"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
