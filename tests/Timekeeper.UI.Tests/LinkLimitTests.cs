@@ -130,20 +130,18 @@ public sealed class LinkLimitTests : AppContextBase
     }
 
     [Fact]
-    public void The_question_loaded_again_later_asks_for_the_same_timestamp()
+    public void The_question_loaded_again_later_asks_again()
     {
         UseUp();
         Open("?note=A%26B");
         Assert.True(Navigation.History.First().Options.ReplaceHistoryEntry);
-        var address = Navigation.Uri;
+        Assert.Equal("http://localhost/add?note=A%26B&confirm=true", Navigation.Uri);
         Time.Advance(TimeSpan.FromDays(1));
 
-        Navigation.NavigateTo(address);
         var page = Render<AddPage>();
 
         Assert.Equal(LinkLimiter.Max, Store.All.Count);
-        page.Find(".confirm button").Click();
-        Assert.Equal(new DateTimeOffset(2026, 12, 24, 15, 0, 0, TimeSpan.Zero), Assert.Single(Store.All, e => e.Note == "A&B").Timestamp);
+        Assert.Contains("25. Dezember 2026, 15:00", page.Find(".confirm").TextContent);
     }
 
     [Theory]
@@ -155,33 +153,57 @@ public sealed class LinkLimitTests : AppContextBase
         Time.SetLocalTimeZone(TimeZoneInfo.FindSystemTimeZoneById("Europe/Zurich"));
         Time.AdjustTime(new DateTimeOffset(2026, 10, 25, hour, 30, 0, TimeSpan.Zero));
         UseUp();
-        var expected = new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.FromHours(offset));
 
-        Open("?note=first").Find(".confirm button").Click();
-        Open("?note=second");
+        var page = Open("?note=Office");
         Time.Advance(TimeSpan.FromHours(8));
-        var again = Render<AddPage>();
-        Assert.Contains("02:30", again.Find(".confirm").TextContent);
-        again.Find(".confirm button").Click();
+        page.Find(".confirm button").Click();
 
-        foreach (var note in new[] { "first", "second" })
-        {
-            var timestamp = Assert.Single(Store.All, e => e.Note == note).Timestamp!.Value;
-            Assert.True(timestamp.EqualsExact(expected), $"{note}: {timestamp}");
-        }
+        var timestamp = Assert.Single(Store.All, e => e.Note == "Office").Timestamp!.Value;
+        Assert.True(timestamp.EqualsExact(new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.FromHours(offset))), $"{timestamp}");
+    }
+
+    [Fact]
+    public void The_question_shows_the_time_which_is_stored_if_the_one_in_the_link_does_not_exist()
+    {
+        Time.SetLocalTimeZone(TimeZoneInfo.FindSystemTimeZoneById("Europe/Zurich"));
+        UseUp();
+
+        var page = Open("?date=2026-03-29&time=02:30&note=Office");
+
+        Assert.Contains("03:30", page.Find(".confirm").TextContent);
+        page.Find(".confirm button").Click();
+        Assert.Equal(3, Assert.Single(Store.All, e => e.Note == "Office").Timestamp!.Value.Hour);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_page_which_was_left_does_not_navigate(bool isAllowed)
+    {
+        Links.Result = new TaskCompletionSource<bool>();
+        Open();
+        Navigation.NavigateTo("settings");
+        await DisposeComponentsAsync();
+
+        Links.Result.SetResult(isAllowed);
+
+        // The page continues in the queue of the renderer, so it is done when this runs.
+        await Renderer.Dispatcher.InvokeAsync(() => { });
+
+        // An allowed link was opened by the user, so its timestamp is not lost. The toast is shown on every page.
+        Assert.Equal(isAllowed ? 1 : 0, Store.All.Count);
+        Assert.Equal("http://localhost/settings", Navigation.Uri);
     }
 
     [Theory]
     [InlineData("true")]
     [InlineData("")]
-    [InlineData("0001-01-01T00:00:00%2B00:00")]
-    [InlineData("9999-12-31T23:59:59%2B00:00")]
-    public void A_foreign_value_of_confirm_only_leads_to_the_question(string value)
+    [InlineData("false")]
+    public void A_link_with_confirm_always_asks(string value)
     {
-        var page = Open("?confirm=" + value);
+        AssertAsks(Open("?confirm=" + value));
 
         Assert.Empty(Store.All);
-        Assert.Contains("24. Dezember 2026, 15:00", page.Find(".confirm").TextContent);
     }
 
     [Fact]
@@ -239,11 +261,19 @@ internal sealed class FakeLinkStore : ILinkStore
 
     public bool Fails { get; set; }
 
+    /// <summary>Lets a test answer later.</summary>
+    public TaskCompletionSource<bool>? Result { get; set; }
+
     public Task<bool> TryCountAsync(DateTimeOffset now, TimeSpan window, int max, CancellationToken ct = default)
     {
         if (Fails)
         {
             throw new InvalidOperationException("The storage is broken.");
+        }
+
+        if (Result is { } result)
+        {
+            return result.Task;
         }
 
         List<DateTimeOffset> recent = [.. Times.Select(t => t < now ? t : now).Where(t => t > now - window)];

@@ -261,9 +261,8 @@ sequenceDiagram
 
 Because the history entry is replaced, reloading or going back does not add another timestamp.
 
-The question replaces the history entry too, by the same link with the parameter `confirm`. For a link without a time it contains the
-moment with its UTC offset, because a local time occurs twice when the clocks go back. If this page is loaded again later,
-for example with the tabs of the last session, it asks for the same timestamp again and never adds one by itself.
+The question replaces the history entry too, by the same link with `confirm=true`. If this page is loaded again later, for example with
+the tabs of the last session, it asks again and never adds a timestamp by itself. The time shown is not part of the address.
 
 ### Timestamp from an iPhone Shortcut
 

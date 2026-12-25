@@ -30,11 +30,16 @@ public sealed class EntryService(
     public Task<TimeEntry> StampNowAsync(string? note = null, bool inactive = false) =>
         StoreAsync(factory.NewTimestamp(note, inactive));
 
-    public Task<TimeEntry> StampAsync(DateTimeOffset instant, string? note, bool inactive = false) =>
-        StoreAsync(factory.NewTimestamp(instant, note, inactive));
-
     public Task<TimeEntry> AddTimestampAsync(DateOnly date, TimeOnly at, string? note, bool inactive = false) =>
         StoreAsync(factory.NewTimestamp(date, at, note, inactive));
+
+    /// <summary>The timestamp for a link, not stored yet.</summary>
+    public TimeEntry Create(AddRequest request) => request is { Date: { } date, Time: { } at }
+        ? factory.NewTimestamp(date, at, request.Note, request.Inactive)
+        : factory.NewTimestamp(request.Note, request.Inactive);
+
+    /// <summary>Stores a new entry from <see cref="Create"/>.</summary>
+    public Task<TimeEntry> AddAsync(TimeEntry entry) => StoreAsync(entry);
 
     public Task<TimeEntry> AddDurationAsync(DateOnly date, int minutes, string? note) =>
         StoreAsync(factory.NewDuration(date, minutes, note));
