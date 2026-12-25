@@ -6,14 +6,20 @@ using static Timekeeper.Server.Tests.TestData;
 
 namespace Timekeeper.Server.Tests;
 
-public sealed class SyncTests : IDisposable
+public sealed class SqliteSyncTests() : SyncTests(new TempDatabase());
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerSyncTests(SqlServerFixture server) : SyncTests(server.EmptyDatabase());
+
+public abstract class SyncTests : IDisposable
 {
-    private readonly TempDatabase _database = new();
+    private readonly ITestDatabase _database;
     private readonly TestServer _server;
     private readonly HttpClient _client;
 
-    public SyncTests()
+    private protected SyncTests(ITestDatabase database)
     {
+        _database = database;
         _server = new TestServer(_database);
         _client = _server.CreateApiClient();
     }
@@ -25,7 +31,7 @@ public sealed class SyncTests : IDisposable
         _database.Dispose();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task NewEntriesRoundTripExactly()
     {
         var timestamp = Entry(modified: Modified.AddTicks(1234), note: "Zürich \U0001F600 \"x\"\0y");
@@ -49,7 +55,7 @@ public sealed class SyncTests : IDisposable
         Assert.Empty((await _client.SyncAsync(pushed.DatasetId, pushed.Cursor)).Changes);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task NewerChangeWins()
     {
         var entry = Entry();
@@ -62,7 +68,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal(newer, Assert.Single(second.Changes));
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData(-1)]
     [InlineData(0)]
     public async Task LoserGetsTheServerVersionWithoutMovingTheCursor(int ticks)
@@ -78,7 +84,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal(entry, Assert.Single(second.Changes));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task RepeatedIdenticalPushReturnsNothing()
     {
         var entry = Entry();
@@ -90,7 +96,7 @@ public sealed class SyncTests : IDisposable
         Assert.Empty(second.Changes);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task OtherOffsetOfTheSameInstantIsReturned()
     {
         var entry = Entry();
@@ -102,7 +108,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal(TimeSpan.FromHours(1), Assert.Single(second.Changes).Timestamp!.Value.Offset);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task TombstonesAreKeptAndDelivered()
     {
         var entry = Entry();
@@ -115,7 +121,7 @@ public sealed class SyncTests : IDisposable
         Assert.True(Assert.Single(all.Changes).IsDeleted);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task PagingNeverSkipsEntriesOfAnotherDevice()
     {
         var other = Entries(SyncLimits.PageSize);
@@ -144,7 +150,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal(2 * SyncLimits.PageSize + 11, page.Cursor);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ResetIsRequiredForAnotherDataSetOrACursorWithoutOne()
     {
         var first = await _client.SyncAsync(null, 0, Entry());
@@ -171,7 +177,7 @@ public sealed class SyncTests : IDisposable
         Assert.Single(after.Changes);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ResetOnTheFirstContactKeepsTheDataSetId()
     {
         var first = await _client.SyncAsync(Guid.NewGuid(), 5);
@@ -181,7 +187,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal(first.DatasetId, second.DatasetId);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task InvalidRequestsAreRejected()
     {
         var entry = Entry();
@@ -207,7 +213,7 @@ public sealed class SyncTests : IDisposable
         Assert.Empty((await _client.SyncAsync(null, 0)).Changes);
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("")]
     [InlineData("null")]
     [InlineData("{")]
@@ -221,7 +227,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AFullPageOfTheLargestEntriesFitsIntoTheBodyLimit()
     {
         var entries = Entries(SyncLimits.PageSize)
@@ -237,7 +243,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal(SyncLimits.PageSize, response.Changes.Count);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UsersDoNotSeeEachOthersEntries()
     {
         var entry = Entry(note: "mine");
@@ -253,7 +259,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal("mine", Assert.Single((await _client.SyncAsync(null, 0)).Changes).Note);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ConcurrentRequestsGetUniqueGaplessRevisions()
     {
         // The very first requests also race for the creation of the user.

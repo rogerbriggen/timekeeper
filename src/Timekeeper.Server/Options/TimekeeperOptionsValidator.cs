@@ -1,4 +1,6 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
+using Timekeeper.Server.Data;
 
 namespace Timekeeper.Server.Options;
 
@@ -30,9 +32,22 @@ public sealed class TimekeeperOptionsValidator : IValidateOptions<TimekeeperOpti
             errors.Add($"Timekeeper:TimeZone '{options.TimeZone}' is not a known time zone.");
         }
 
-        if (string.IsNullOrWhiteSpace(options.DatabasePath))
+        if (options.Database == DatabaseKind.SqlServer)
         {
-            errors.Add("Timekeeper:DatabasePath must not be empty.");
+            ValidateSqlServer(options, errors);
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(options.DatabasePath))
+            {
+                errors.Add("Timekeeper:DatabasePath must not be empty.");
+            }
+
+            // Otherwise the data would silently go to a file.
+            if (!string.IsNullOrWhiteSpace(options.SqlServerConnectionString))
+            {
+                errors.Add("Timekeeper:SqlServerConnectionString is only used if Timekeeper:Database is SqlServer.");
+            }
         }
 
         if (options.Entra.IsEnabled)
@@ -53,5 +68,33 @@ public sealed class TimekeeperOptionsValidator : IValidateOptions<TimekeeperOpti
         }
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
+    }
+
+    private static void ValidateSqlServer(TimekeeperOptions options, List<string> errors)
+    {
+        // Messages must never contain the connection string, it may have a password.
+        try
+        {
+            var connection = new SqlConnectionStringBuilder(options.SqlServerConnectionString);
+            if (string.IsNullOrWhiteSpace(connection.DataSource) || string.IsNullOrWhiteSpace(connection.InitialCatalog))
+            {
+                errors.Add("Timekeeper:SqlServerConnectionString must name the server and the database.");
+            }
+        }
+        catch (Exception e) when (e is ArgumentException or FormatException or KeyNotFoundException)
+        {
+            errors.Add("Timekeeper:SqlServerConnectionString is not a valid connection string.");
+        }
+
+        if (options.UserId?.Length > SqlServerDbContext.MaxUserIdLength)
+        {
+            errors.Add($"Timekeeper:UserId must not be longer than {SqlServerDbContext.MaxUserIdLength} characters.");
+        }
+
+        // There is no file next to which they could be stored, and temporary keys would end the sessions with every restart.
+        if (options.Entra.IsEnabled && string.IsNullOrWhiteSpace(options.KeysPath))
+        {
+            errors.Add("Timekeeper:KeysPath must be set if Entra is used with SQL Server.");
+        }
     }
 }

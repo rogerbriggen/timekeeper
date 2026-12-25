@@ -7,14 +7,20 @@ using Timekeeper.Core.Sync;
 
 namespace Timekeeper.Server.Tests;
 
-public sealed class StampTests : IDisposable
+public sealed class SqliteStampTests() : StampTests(new TempDatabase());
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerStampTests(SqlServerFixture server) : StampTests(server.EmptyDatabase());
+
+public abstract class StampTests : IDisposable
 {
-    private readonly TempDatabase _database = new();
+    private readonly ITestDatabase _database;
     private readonly TestServer _server;
     private readonly HttpClient _client;
 
-    public StampTests()
+    private protected StampTests(ITestDatabase database)
     {
+        _database = database;
         _server = new TestServer(_database);
         _client = _server.CreateApiClient();
     }
@@ -50,7 +56,7 @@ public sealed class StampTests : IDisposable
         return entry;
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData(null, null)]
     [InlineData("", null)]
     [InlineData("", "application/json")]
@@ -67,7 +73,7 @@ public sealed class StampTests : IDisposable
         Assert.Equal(_server.Clock.Now, entry.ModifiedAt);
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("2026-03-29T00:59:30Z", "2026-03-29T01:59:00+01:00")]
     [InlineData("2026-03-29T01:00:30Z", "2026-03-29T03:00:00+02:00")]
     [InlineData("2026-10-25T00:30:00Z", "2026-10-25T02:30:00+02:00")]
@@ -83,7 +89,7 @@ public sealed class StampTests : IDisposable
         Assert.Equal(expected[..10], entry.Date.ToString("yyyy-MM-dd"));
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AGivenTimeKeepsItsOffsetAndIsCutToTheMinute()
     {
         var entry = await StampAsync("""{"time":"2026-05-01T23:59:59.999-07:00","note":"  Büro  "}""");
@@ -97,7 +103,7 @@ public sealed class StampTests : IDisposable
         Assert.Equal(1, synced.Cursor);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AnInactiveStampIsStoredAndSyncedAsSuch()
     {
         var entry = await StampAsync("""{"inactive":true,"note":"Geofence"}""");
@@ -112,7 +118,7 @@ public sealed class StampTests : IDisposable
         Assert.False((await _client.SyncAsync(null, 0)).Changes.Single(e => e.Id == entry.Id).IsInactive);
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData("{")]
     [InlineData("[]")]
     [InlineData("""{"time":"tomorrow"}""")]
@@ -126,7 +132,7 @@ public sealed class StampTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ATooLongNoteIsRejected()
     {
         using var response = await PostAsync($$"""{"note":"{{new string('x', 501)}}"}""", "application/json");

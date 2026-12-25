@@ -3,8 +3,19 @@ using Timekeeper.Core.Model;
 
 namespace Timekeeper.Server.Data;
 
-public sealed class TimekeeperDbContext(DbContextOptions<TimekeeperDbContext> options) : DbContext(options)
+/// <summary>The context for SQLite and the base for other databases, which need their own type for their own migrations.</summary>
+public class TimekeeperDbContext : DbContext
 {
+    public TimekeeperDbContext(DbContextOptions<TimekeeperDbContext> options)
+        : base(options)
+    {
+    }
+
+    protected TimekeeperDbContext(DbContextOptions options)
+        : base(options)
+    {
+    }
+
     public DbSet<UserRow> Users => Set<UserRow>();
 
     public DbSet<EntryRow> Entries => Set<EntryRow>();

@@ -10,5 +10,6 @@
 .claude
 tests
 docs
+artifacts
 azure.env
 timekeeper.tar
