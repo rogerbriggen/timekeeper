@@ -1,4 +1,7 @@
+using System.Collections.Concurrent;
 using System.Net;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
 using Timekeeper.Core.Sync;
 
 namespace Timekeeper.Server.Tests;
@@ -9,6 +12,26 @@ public sealed class StampKeyTests : IDisposable
     private const string StampKey = "test-stamp-key-0123456789";
 
     private readonly TempDatabase _database = new();
+
+    private sealed class LogMessages : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> All { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            All.Enqueue(formatter(state, exception));
+
+        public void Dispose()
+        {
+        }
+    }
 
     public void Dispose() => _database.Dispose();
 
@@ -71,6 +94,24 @@ public sealed class StampKeyTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Unauthorized, await StampStatusAsync(client));
         Assert.Equal(HttpStatusCode.Unauthorized, await SyncStatusAsync(client));
+    }
+
+    [Theory]
+    [InlineData(StampKey, false)]
+    [InlineData(TestServer.Key, false)]
+    [InlineData("wrong-api-key-0123456789", true)]
+    public async Task Only_a_wrong_key_is_logged_as_a_failure(string sent, bool isLogged)
+    {
+        using var log = new LogMessages();
+        await using var server = new TestServer(_database, stampApiKey: StampKey);
+        await using var logged = server.WithWebHostBuilder(host => host.ConfigureLogging(logging => logging.AddProvider(log)));
+        using var client = logged.CreateClient();
+        client.DefaultRequestHeaders.Add(ApiRoutes.ApiKeyHeader, sent);
+
+        await StampStatusAsync(client);
+
+        Assert.Equal(isLogged, log.All.Any(m => m.Contains("Invalid API key.")));
+        Assert.DoesNotContain(log.All, m => m.Contains(sent));
     }
 
     [Fact]

@@ -38,19 +38,29 @@ public sealed class ApiKeyAuthenticationHandler(
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
-        var expected = Options.Key(options.Value)?.Trim();
-        if (string.IsNullOrEmpty(expected) || values.Count != 1 || !Matches(values[0] ?? "", expected))
+        var settings = options.Value;
+        var sent = values.Count == 1 ? values[0] ?? "" : "";
+        if (!Matches(sent, Options.Key(settings)))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Invalid API key."));
+            // A policy can try several schemes, and each failure is logged. A key which belongs to another scheme is therefore
+            // not a failure, otherwise every valid request would look like an attempt with a wrong key.
+            var isKnown = Matches(sent, settings.ApiKey) || Matches(sent, settings.StampApiKey);
+            return Task.FromResult(isKnown ? AuthenticateResult.NoResult() : AuthenticateResult.Fail("Invalid API key."));
         }
 
-        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, options.Value.UserId)], Scheme.Name);
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, settings.UserId)], Scheme.Name);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name);
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }
 
-    // Hashing first gives both sides the same length, so the comparison time reveals nothing.
-    private static bool Matches(string actual, string expected) => CryptographicOperations.FixedTimeEquals(
-        SHA256.HashData(Encoding.UTF8.GetBytes(actual)),
-        SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
+    /// <summary>False without a configured key, whatever was sent.</summary>
+    private static bool Matches(string sent, string? configured)
+    {
+        var expected = configured?.Trim();
+
+        // Hashing first gives both sides the same length, so the comparison time reveals nothing.
+        return !string.IsNullOrEmpty(expected) && CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(sent)),
+            SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
+    }
 }
