@@ -45,8 +45,8 @@ public sealed class WebPlatform(IJSRuntime js, string appUrl) : IPlatform
 
     public async Task ApplyUpdateAsync() => await Module.InvokeVoidAsync("applyUpdate");
 
-    public async Task SaveFileAsync(string fileName, string contentType, byte[] content) =>
-        await Module.InvokeVoidAsync("saveFile", fileName, contentType, content);
+    public async Task<bool> SaveFileAsync(string fileName, string contentType, byte[] content) =>
+        await Module.InvokeAsync<bool>("saveFile", fileName, contentType, content);
 
     public async Task CopyTextAsync(string text) => await Module.InvokeVoidAsync("copyText", text);
 

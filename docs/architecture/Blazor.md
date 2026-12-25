@@ -125,7 +125,7 @@ flowchart LR
 | `SettingsService` | Loads the settings once, saves changes one after the other. |
 | `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
 | `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in. |
-| `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. |
+| `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. Reports whether the user has cancelled. |
 | `ToastService` | The current message; it disappears after 8 seconds. |
 
 Next to them there are helpers without state: `Format`, `LanguageResolver` and `AddRequest`.
@@ -172,8 +172,8 @@ The time of the last change is stored as text with a fixed width, because a Java
 
 The API key is part of the settings and thus in the IndexedDB of the device, where scripts of the app can read it. It is not encrypted,
 because the key for that would have to be in the browser as well. With the Entra sign-in, there is only a cookie which scripts cannot
-read: `AccountService` removes the API key as soon as the sign-in has succeeded. Without Entra, emptying the field in the settings
-removes it.
+read: `AccountService` removes the API key as soon as the sign-in has succeeded. It is also removed when the server
+address changes or when the field in the settings is emptied.
 
 The backend returns from the sign-in to `/settings?signin=ok`, but a foreign link can lead there too. `AccountService` therefore stores a
 random id in `SyncSettings.SignInAttempt` before the app leaves, and accepts the result only with this id and only once.
@@ -196,6 +196,8 @@ random id in `SyncSettings.SignInAttempt` before the app leaves, and accepts the
 ## Errors
 
 - A failed save or export is shown at the place where it happened.
+- An export which the user cancels in the share sheet of an installed iOS app shows neither success nor an error. A download cannot report
+  that it was cancelled.
 - A failed sync is only shown as a status in the settings. The exception is an ended session, for which the layout shows a banner.
 - Everything unexpected ends in the error bar of `index.html`, which offers to reload.
 

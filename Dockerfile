@@ -4,7 +4,8 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /source
 
 # Project files first, so that the restore layer is only rebuilt when they change.
-COPY Directory.Build.props ./
+# global.json makes the build fail if the SDK of the image is older than the one which the project requires.
+COPY global.json Directory.Build.props ./
 COPY src/Timekeeper.Core/Timekeeper.Core.csproj src/Timekeeper.Core/
 COPY src/Timekeeper.UI/Timekeeper.UI.csproj src/Timekeeper.UI/
 COPY src/Timekeeper.Web/Timekeeper.Web.csproj src/Timekeeper.Web/
