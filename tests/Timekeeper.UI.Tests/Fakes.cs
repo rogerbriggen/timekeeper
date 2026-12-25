@@ -112,6 +112,9 @@ internal sealed class FakePlatform : IPlatform
 
     public List<string> SavedFiles { get; } = [];
 
+    /// <summary>What happens instead of saving a file; false means that the user cancels.</summary>
+    public Func<bool>? OnSaveFile { get; set; }
+
     public void Resume() => Resumed?.Invoke();
 
     public void OfferUpdate()
@@ -122,10 +125,15 @@ internal sealed class FakePlatform : IPlatform
 
     public Task ApplyUpdateAsync() => Task.CompletedTask;
 
-    public Task SaveFileAsync(string fileName, string contentType, byte[] content)
+    public Task<bool> SaveFileAsync(string fileName, string contentType, byte[] content)
     {
+        if (OnSaveFile is { } save)
+        {
+            return Task.FromResult(save());
+        }
+
         SavedFiles.Add(fileName);
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public Task CopyTextAsync(string text) => Task.CompletedTask;

@@ -125,7 +125,7 @@ flowchart LR
 | `SettingsService` | Loads the settings once, saves changes one after the other. |
 | `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
 | `AccountService` | Entra sign-in and sign-out, asks the server for the session. |
-| `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. |
+| `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. Reports whether the user has cancelled. |
 | `ToastService` | The current message; it disappears after 8 seconds. |
 
 Next to them there are helpers without state: `Format`, `LanguageResolver` and `AddRequest`.
@@ -191,6 +191,8 @@ address changes. With the Entra sign-in, there is only a cookie which scripts ca
 ## Errors
 
 - A failed save or export is shown at the place where it happened.
+- An export which the user cancels in the share sheet of an installed iOS app shows neither success nor an error. A download cannot report
+  that it was cancelled.
 - A failed sync is only shown as a status in the settings. The exception is an ended session, for which the layout shows a banner.
 - Everything unexpected ends in the error bar of `index.html`, which offers to reload.
 
