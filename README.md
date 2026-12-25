@@ -55,7 +55,7 @@ Settings can come from `appsettings.json`, from environment variables (`Timekeep
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
-| `Timekeeper:ApiKey` | empty | Key for the API, at least 16 printable ASCII characters. If empty, the app is served but every API call is rejected. |
+| `Timekeeper:ApiKey` | empty | Key for the API, at least 16 printable ASCII characters. If empty, no key is accepted; without Entra every API call is then rejected. |
 | `Timekeeper:UserId` | `default` | User to whom the data of this key belongs. |
 | `Timekeeper:TimeZone` | `Europe/Zurich` | Time zone for timestamps which the server creates itself. |
 | `Timekeeper:DatabasePath` | `data/timekeeper.db` | SQLite file; in Docker `/data/timekeeper.db`. |
