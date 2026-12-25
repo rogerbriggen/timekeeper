@@ -143,7 +143,9 @@ which was entered in the app before.
 
 ## What protects your data on the VM
 
-- HTTPS only, with a certificate which Caddy renews itself. The server is not reachable past Caddy.
+- HTTPS only, with a certificate which Caddy renews itself. The server is not reachable past Caddy, and browsers which know the
+  app refuse HTTP.
+- A strict `Content-Security-Policy` keeps foreign scripts out of the app, and other sites cannot embed it.
 - The API rejects every call without a key or a session. The keys have 256 bits and cannot be guessed. The stamp key in a
   shortcut can add timestamps, but not read, change or delete any.
 - With Entra the browser gets only a session cookie which scripts cannot read. It ends after 90 days, or at once if you
@@ -286,7 +288,8 @@ and the same three roles instead: allow SQL authentication on the server and rep
 
 ## What protects your data in App Service
 
-- HTTPS only, with a certificate of Azure. The API rejects every call without a key or a session, as with the VM.
+- HTTPS only, with a certificate of Azure. The API rejects every call without a key or a session, and the same headers protect
+  the app, as with the VM.
 - The database accepts only Entra identities: yours as administrator and that of the app, which can only read and write data
   and change tables. No password exists which could leak.
 - The firewall rule `0.0.0.0` lets all Azure services reach the SQL server, also those of other customers, because F1 has no

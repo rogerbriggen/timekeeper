@@ -50,6 +50,8 @@ $env:TIMEKEEPER_HOST = "time.example.com"
 docker compose -f compose.yaml -f compose.https.yaml up -d --build
 ```
 
+A browser which has opened the app with HTTPS once uses only HTTPS for this host name from then on, for one year and on all ports.
+
 [docs/Azure.md](docs/Azure.md) describes how to run it securely in Azure, for about CHF 13 per month on a small VM
 or for free with some limits.
 
@@ -129,12 +131,16 @@ dotnet publish src/Timekeeper.Web -c Release -o publish
 
 Serve `publish/wwwroot` at the root of a domain, and answer unknown paths with `index.html`.
 
+The security headers come from the Timekeeper server, so another web server has to set them itself. Take over the values of
+[ResponseHeaders.cs](src/Timekeeper.Server/Hosting/ResponseHeaders.cs), above all `Content-Security-Policy`;
+[Backend structure](docs/architecture/Backend.md#response-headers) explains them.
+
 ## Install as an app
 
 - **iPhone / iPad:** open the address in Safari, then *Share* → *Add to Home Screen*.
 - **Windows:** open the address in Edge or Chrome and choose *Install* in the address bar.
 
-Then turn on sync under *Settings* and enter the API key, or sign in with Microsoft if the server offers it. Leave the server address empty if the server also provides the app.
+Then turn on sync under *Settings* and enter the API key, or sign in with Microsoft if the server offers it. Leave the server address empty if the server also provides the app. Another server needs HTTPS; HTTP works only with `localhost` and `127.0.0.1`.
 
 Sync sends all entries of the device to the server. If you change the server address, the app therefore turns sync off and
 removes the API key. Set up the access to the new server, then turn sync on again.

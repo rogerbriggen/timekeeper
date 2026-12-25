@@ -63,8 +63,8 @@ flowchart TB
 ```
 
 - With Caddy, the port of the server is not published, so nobody can go around the proxy.
-- `ASPNETCORE_FORWARDEDHEADERS_ENABLED` has to be on behind a proxy. Otherwise the server believes that it is called with HTTP and
-  builds the wrong address for the return from Entra.
+- `ASPNETCORE_FORWARDEDHEADERS_ENABLED` has to be on behind a proxy. Otherwise the server believes that it is called with HTTP,
+  builds the wrong address for the return from Entra and does not tell browsers to use only HTTPS.
 - The volume also contains the keys which protect the sessions, so that they survive a new container.
 - SQLite needs a real disk. Network shares, as in App Service and Container Apps, do not lock reliably.
 
@@ -110,6 +110,7 @@ flowchart LR
 ```
 
 Everything except sync and the stamp endpoint works. The data exists only on this device, so an export is the only backup.
+The web server has to set the [security headers](Backend.md#response-headers) itself, also with option 5.
 
 ### Option 5: static site with a separate backend
 

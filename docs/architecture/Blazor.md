@@ -199,6 +199,8 @@ tab has changed the server address in the meantime.
 
 - `service-worker.published.js` stores all files of the app when it is installed and answers from this cache. Navigation always gets
   `index.html`.
+- The files are stored with their response headers. `headersRevision` in this script renews the cache if only the
+  [headers](Backend.md#response-headers) have changed.
 - Requests to `/api/` and `/health` are never cached and always go to the server.
 - `update.js` reports a new version, `MainLayout` shows it. See [Update of the app](RuntimeView.md#update-of-the-app).
 - The app has to be at the root of a domain (`<base href="/">`).
