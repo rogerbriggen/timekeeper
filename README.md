@@ -129,6 +129,9 @@ Serve `publish/wwwroot` at the root of a domain, and answer unknown paths with `
 
 Then turn on sync under *Settings* and enter the API key, or sign in with Microsoft if the server offers it. Leave the server address empty if the server also provides the app.
 
+Sync sends all entries of the device to the server. If you change the server address, the app therefore turns sync off and
+removes the API key. Set up the access to the new server, then turn sync on again.
+
 ## Links and shortcuts
 
 | Link | Effect |
