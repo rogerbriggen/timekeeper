@@ -126,7 +126,7 @@ flowchart LR
 | `SettingsService` | Keeps the settings of this tab, saves changes one after the other, and reads them again before each sync. |
 | `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
 | `LinkLimiter` | Decides whether a link may add a timestamp without asking. |
-| `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in. |
+| `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in, and turns a sync with the account off with the sign-out. |
 | `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. Reports whether the user has cancelled. |
 | `ToastService` | The current message; it disappears after 8 seconds. |
 
@@ -167,6 +167,10 @@ sync (`SettingsService.ReloadAsync`), so that a tab does not go on using a serve
 If something differs, `SettingsService.Changed` lets `SettingsPage` and the pages with times show it.
 If the server address differs, `SettingsPage` also discards a key which is just being typed, because it was meant for the previous server.
 
+`SettingsPage` shows the result of a sign-out only in reaction to `SettingsService.Changed`, so that it looks the same in every tab.
+It reports that the user is signed out only if the backend confirms it, because the settings alone do not prove it.
+The button to sign out is there as long as a session exists, also if the sync does not use it, for example after a change of the server.
+
 A tab learns of such a change only with its next sync, because the tabs do not notify each other. A sync which is already running
 finishes with the settings it has started with.
 
@@ -190,13 +194,17 @@ The time of the last change is stored as text with a fixed width, because a Java
 
 The API key is part of the settings and thus in the IndexedDB of the device, where scripts of the app can read it. It is not encrypted,
 because the key for that would have to be in the browser as well. With the Entra sign-in, there is only a cookie which scripts cannot
-read: `AccountService` removes the API key as soon as the sign-in has succeeded. It is also removed when the server
-address changes or when the field in the settings is emptied.
+read: `AccountService` removes the API key as soon as the sign-in has succeeded. It is also removed with the sign-out,
+when the server address changes or when the field in the settings is emptied.
 
 The backend returns from the sign-in to `/settings?signin=ok`, but a foreign link can lead there too. `AccountService` therefore stores a
 random id in `SyncSettings.SignInAttempt` before the app leaves, and accepts the result only with this id and only once.
 A change of the server address removes the id, so that a late result cannot undo it. For the same reason no sign-in starts if another
 tab has changed the server address in the meantime.
+
+The sign-out ends the session on the server first. Only then `AccountService` turns the sync off and removes the account, a stored API key
+and the id of a pending sign-in from the settings. If the settings do not use the account, only that id is removed, because
+the sync was set up independently of the session, maybe in another tab.
 
 ## Offline support and installation
 
@@ -221,6 +229,8 @@ tab has changed the server address in the meantime.
 - A failed save or export is shown at the place where it happened.
 - An export which the user cancels in the share sheet of an installed iOS app shows neither success nor an error. A download cannot report
   that it was cancelled.
+- The settings check the server address which they show, not only a new input. Thus an address with HTTP from before HTTPS was required
+  is marked as an error too, and no access can be set up for it.
 - A failed sync is only shown as a status in the settings. The exception is an ended session, for which the layout shows a banner.
 - Everything unexpected ends in the error bar of `index.html`, which offers to reload.
 

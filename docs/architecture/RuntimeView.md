@@ -62,7 +62,8 @@ flowchart TB
     server -- "metadata,<br/>signing keys" --> entra
 ```
 
-- With Caddy, the port of the server is not published, so nobody can go around the proxy.
+- With Caddy, the port of the server is not published, so nobody can go around the proxy. Without it, `compose.yaml` publishes the port
+  only on `127.0.0.1`; `TIMEKEEPER_BIND_ADDRESS` sets another address, for example for a proxy on another computer.
 - `ASPNETCORE_FORWARDEDHEADERS_ENABLED` has to be on behind a proxy. Otherwise the server believes that it is called with HTTP,
   builds the wrong address for the return from Entra and does not tell browsers to use only HTTPS.
 - The volume also contains the keys which protect the sessions, so that they survive a new container.
@@ -128,6 +129,7 @@ flowchart LR
 ```
 
 - The server must allow the origin of the app in `Timekeeper:AllowedOrigins`.
+- The server needs HTTPS, except on `localhost` and `127.0.0.1`. The app does not sync with another address.
 - The sync works only with the API key. The cookie of the Entra sign-in is valid only for the app which the server itself provides.
 
 ## Scenarios
@@ -319,6 +321,10 @@ sequenceDiagram
 ```
 
 If the session ends after 90 days, the sync gets a 401. The app continues to work offline and shows a banner to sign in again.
+
+Signing out in the settings calls `POST /api/auth/signout`, which ends the session. If the sync uses it, the app then turns the sync off
+and removes a stored API key, while the entries stay on the device; a sync with the API key goes on. To sync again, the user signs in, or enters the API key and turns the sync on. If the server
+cannot be reached, nothing changes and the app says that the user is still signed in.
 
 ### Update of the app
 

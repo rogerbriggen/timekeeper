@@ -28,7 +28,7 @@ public sealed class ServerChangeTests : AppContextBase
     [InlineData(Server, "https://other.example")]
     [InlineData(Server, "https://sync.example:8443")]
     [InlineData(Server, "https://sync.example/time")]
-    [InlineData(Server, "http://sync.example")]
+    [InlineData(Server, "http://localhost:5080")]
     [InlineData(Server, "")]
     public void Another_server_removes_the_access_and_turns_the_sync_off(string? before, string after)
     {

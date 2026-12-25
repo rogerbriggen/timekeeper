@@ -10,6 +10,9 @@ public enum SyncStatus
 {
     Success,
     NotConfigured,
+
+    /// <summary>The server needs HTTPS. Nothing was sent.</summary>
+    NotEncrypted,
     Offline,
     Unauthorized,
     ServerError,
@@ -31,7 +34,19 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
     public async Task<SyncResult> SyncAsync(SyncSettings settings, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (!settings.Enabled || !auth.IsConfigured(settings) || Endpoint(settings) is not { } endpoint)
+        if (!settings.Enabled)
+        {
+            return new SyncResult(SyncStatus.NotConfigured, 0, 0);
+        }
+
+        // Also checked here and not only when the address is entered, because it can be stored since before this rule.
+        var error = SyncServer.Check(settings.ServerUrl, http.BaseAddress, out var server);
+        if (error == SyncServerError.NotEncrypted)
+        {
+            return new SyncResult(SyncStatus.NotEncrypted, 0, 0);
+        }
+
+        if (server is null || !auth.IsConfigured(settings))
         {
             return new SyncResult(SyncStatus.NotConfigured, 0, 0);
         }
@@ -39,7 +54,7 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         await _gate.WaitAsync(ct);
         try
         {
-            return await RunAsync(endpoint, settings, ct);
+            return await RunAsync(Endpoint(server), settings, ct);
         }
         finally
         {
@@ -157,20 +172,5 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         && response.DatasetId != Guid.Empty
         && response.Changes.All(TimeEntryValidator.IsValid);
 
-    private Uri? Endpoint(SyncSettings settings)
-    {
-        var address = http.BaseAddress;
-        if (!string.IsNullOrWhiteSpace(settings.ServerUrl)
-            && !Uri.TryCreate(settings.ServerUrl.Trim(), UriKind.Absolute, out address))
-        {
-            return null;
-        }
-
-        if (address is null || !address.IsAbsoluteUri || (address.Scheme != Uri.UriSchemeHttp && address.Scheme != Uri.UriSchemeHttps))
-        {
-            return null;
-        }
-
-        return new Uri(address.GetLeftPart(UriPartial.Path).TrimEnd('/') + ApiRoutes.Sync);
-    }
+    private static Uri Endpoint(Uri server) => new(server.GetLeftPart(UriPartial.Path).TrimEnd('/') + ApiRoutes.Sync);
 }
