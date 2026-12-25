@@ -113,7 +113,7 @@
   <data name="ServerChangedElsewhere" xml:space="preserve"><value>Die Serveradresse wurde in einem anderen Fenster geändert. Bitte prüfe sie und wiederhole deine Eingabe.</value></data>
   <data name="ServerUrl" xml:space="preserve"><value>Serveradresse</value></data>
   <data name="ServerUrlSameOrigin" xml:space="preserve"><value>leer = Server dieser App</value></data>
-  <data name="Shortcut1" xml:space="preserve"><value>Aktiviere oben die Synchronisation und gib den API-Schlüssel ein.</value></data>
+  <data name="Shortcut1" xml:space="preserve"><value>Richte oben die Synchronisation ein: Melde dich mit Microsoft an, falls der Server das anbietet, oder gib den API-Schlüssel ein und aktiviere die Synchronisation.</value></data>
   <data name="Shortcut2" xml:space="preserve"><value>Öffne auf dem iPhone Kurzbefehle, erstelle einen neuen Kurzbefehl und füge die Aktion „Inhalte von URL abrufen“ hinzu.</value></data>
   <data name="Shortcut3" xml:space="preserve"><value>URL:</value></data>
   <data name="Shortcut4" xml:space="preserve"><value>Klappe die Aktion auf und setze die Methode auf POST.</value></data>

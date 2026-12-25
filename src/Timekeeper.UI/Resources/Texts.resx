@@ -113,7 +113,7 @@
   <data name="ServerChangedElsewhere" xml:space="preserve"><value>The server address was changed in another window. Please check it and repeat your input.</value></data>
   <data name="ServerUrl" xml:space="preserve"><value>Server address</value></data>
   <data name="ServerUrlSameOrigin" xml:space="preserve"><value>empty = the server of this app</value></data>
-  <data name="Shortcut1" xml:space="preserve"><value>Enable synchronization above and enter the API key.</value></data>
+  <data name="Shortcut1" xml:space="preserve"><value>Set up synchronization above: sign in with Microsoft if the server offers it, or enter the API key and enable synchronization.</value></data>
   <data name="Shortcut2" xml:space="preserve"><value>On the iPhone open Shortcuts, create a new shortcut and add the action “Get Contents of URL”.</value></data>
   <data name="Shortcut3" xml:space="preserve"><value>URL:</value></data>
   <data name="Shortcut4" xml:space="preserve"><value>Expand the action and set the method to POST.</value></data>
