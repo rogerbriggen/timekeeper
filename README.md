@@ -38,6 +38,9 @@ docker compose up -d --build
 The app is then available on port 8080, the database is in the volume `timekeeper-data`. You can also put the
 variables into a `.env` file next to `compose.yaml`.
 
+The image is built with the .NET SDK of its base image, which must be at least the version in [global.json](global.json). If the
+build reports that no compatible SDK was found, your local base image is too old: run `docker compose build --pull`.
+
 **HTTPS is required** for installation, offline use and the clipboard on every device except `localhost`. Put a reverse
 proxy with a certificate in front (for example Caddy, Traefik or nginx) and set `TIMEKEEPER_FORWARDED_HEADERS=true`.
 Or let the included Caddy do it, which gets a certificate for your public host name:
