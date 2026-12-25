@@ -15,13 +15,21 @@ internal sealed class FakeClock(DateTimeOffset now) : TimeProvider
     public override DateTimeOffset GetUtcNow() => Now;
 }
 
+internal interface ITestDatabase : IDisposable
+{
+    /// <summary>The configuration with which the server uses this database.</summary>
+    IEnumerable<KeyValuePair<string, string>> Settings { get; }
+}
+
 /// <summary>A database file in its own temporary directory.</summary>
-internal sealed class TempDatabase : IDisposable
+internal sealed class TempDatabase : ITestDatabase
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("timekeeper-test-").FullName;
 
     // The sub directory does not exist yet; the server has to create it.
     public string Path => System.IO.Path.Combine(_directory, "data", "timekeeper.db");
+
+    public IEnumerable<KeyValuePair<string, string>> Settings => [new("Timekeeper:DatabasePath", Path)];
 
     public void Dispose()
     {
@@ -35,7 +43,7 @@ internal sealed class TempDatabase : IDisposable
 }
 
 internal sealed class TestServer(
-    TempDatabase database,
+    ITestDatabase database,
     string apiKey = TestServer.Key,
     string userId = "default",
     string timeZone = "Europe/Zurich",
@@ -62,13 +70,12 @@ internal sealed class TestServer(
         builder.UseSetting("Timekeeper:ApiKey", apiKey);
         builder.UseSetting("Timekeeper:UserId", userId);
         builder.UseSetting("Timekeeper:TimeZone", timeZone);
-        builder.UseSetting("Timekeeper:DatabasePath", database.Path);
         if (allowedOrigin is not null)
         {
             builder.UseSetting("Timekeeper:AllowedOrigins:0", allowedOrigin);
         }
 
-        foreach (var (name, value) in entra?.Settings ?? [])
+        foreach (var (name, value) in database.Settings.Concat(entra?.Settings ?? []))
         {
             builder.UseSetting(name, value);
         }

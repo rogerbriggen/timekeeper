@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Timekeeper.Server.Data;
 using Timekeeper.Server.Options;
 
 namespace Timekeeper.Server.Auth;
@@ -71,13 +70,18 @@ public static class EntraSignIn
             };
         });
 
-        // Next to the database, because the session cookies must survive a new container.
+        // In a persistent folder, because the session cookies must survive a new container.
         var services = authentication.Services;
         services.AddDataProtection().SetApplicationName("Timekeeper");
-        services.AddOptions<KeyManagementOptions>().Configure<DatabaseLocation, ILoggerFactory>((options, database, logger) =>
-            options.XmlRepository = new FileSystemXmlRepository(
-                new DirectoryInfo(Path.Combine(Path.GetDirectoryName(database.Path)!, "keys")), logger));
+        services.AddOptions<KeyManagementOptions>().Configure<IOptions<TimekeeperOptions>, IHostEnvironment, ILoggerFactory>(
+            (options, settings, environment, logger) => options.XmlRepository = new FileSystemXmlRepository(
+                new DirectoryInfo(KeysPath(settings.Value, environment)), logger));
     }
+
+    private static string KeysPath(TimekeeperOptions options, IHostEnvironment environment) =>
+        string.IsNullOrWhiteSpace(options.KeysPath)
+            ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(options.DatabasePath, environment.ContentRootPath))!, "keys")
+            : Path.GetFullPath(options.KeysPath, environment.ContentRootPath);
 
     private static Task AcceptUserAsync(TokenValidatedContext context)
     {

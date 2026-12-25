@@ -13,7 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddTimekeeperOptions();
 builder.Services.AddTimekeeperAuth(builder.Configuration);
-builder.Services.AddTimekeeperDatabase();
+builder.Services.AddTimekeeperDatabase(builder.Configuration);
 builder.Services.AddTimekeeperCors();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<SyncService>();
@@ -40,7 +40,11 @@ await app.MigrateDatabaseAsync();
 app.UseResponseHeaders();
 app.UseWhen(
     context => context.Request.Path.StartsWithSegments("/api"),
-    api => api.UseStatusCodePages());
+    api =>
+    {
+        api.UseStatusCodePages();
+        api.UseDatabaseUnavailableResponse();
+    });
 
 app.UseRouting();
 app.UseCors();

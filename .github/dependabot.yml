@@ -15,6 +15,10 @@ updates:
       timezone: "Europe/Zurich"
     cooldown:
       default-days: 3
+    ignore:
+      # Its major version has to be that of Microsoft.Data.SqlClient, which EF Core determines.
+      - dependency-name: "Microsoft.Data.SqlClient.Extensions.Azure"
+        update-types: ["version-update:semver-major"]
     groups:
       # Test packages first, some of them would also match the groups of Microsoft below.
       xunit:

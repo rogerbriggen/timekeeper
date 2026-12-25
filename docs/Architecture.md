@@ -4,7 +4,7 @@
 Timekeeper.Core    Model, calculation, export, sync client. No UI, no browser, no database.
 Timekeeper.UI      Razor class library: pages, components, texts, application services.
 Timekeeper.Web     Blazor WebAssembly host (PWA): IndexedDB, file download, manifest, service worker.
-Timekeeper.Server  ASP.NET Core: sync API, stamp endpoint, SQLite, serves Timekeeper.Web.
+Timekeeper.Server  ASP.NET Core: sync API, stamp endpoint, SQLite or SQL Server, serves Timekeeper.Web.
 ```
 
 References: `UI -> Core`, `Web -> UI`, `Server -> Core, Web`.
@@ -39,6 +39,15 @@ A MAUI Blazor Hybrid app can reuse `Core` and `UI`. It has to implement the host
 - Each user's data set has a random id. If the client's id differs (other server, other key, restored database), the server answers `ResetRequired`; the client marks everything dirty and starts from cursor 0.
 - Settings are not synced.
 
+### Database
+
+- `UserDataWriter` is the only way to the data, also for reading. It runs each request in one transaction which holds a lock of the user, so that revisions become visible in the order of their assignment. `IWriteTransactions` contains what depends on the database.
+- **SQLite** is the default. `BEGIN IMMEDIATE` takes the write lock of the whole file. Migrations run when the server starts.
+- **SQL Server / Azure SQL** locks only the row of the user, with `UPDLOCK, HOLDLOCK`. If the row does not exist yet, this locks the gap in which it would be, so that two first requests cannot both create it.
+- A free or serverless Azure SQL database pauses itself. The first connection wakes it up, fails and has to be repeated for up to a minute. Each time it wakes up costs a part of the free amount. The server therefore uses it only for authenticated requests: migrations run with the first of them, not at the start, and `/health` does not check the database.
+- Only opening the connection is repeated. After that it could be unknown whether something was already saved; a repeated stamp would then be there twice. If the database stays away, the API answers with 503.
+- `SqlServerDbContext` derives from `TimekeeperDbContext` because EF Core finds migrations by the type of the context. It adds only what a key in SQL Server needs: a maximum length and a collation which distinguishes upper and lower case like SQLite.
+
 ### Authentication
 
 - The API only depends on the claim `NameIdentifier` of the authenticated user, read through `ICurrentUser`. All rows carry that user id.
@@ -46,7 +55,7 @@ A MAUI Blazor Hybrid app can reuse `Core` and `UI`. It has to implement the host
 - `Session` exists only if Entra is configured. The server itself signs the user in (`GET /api/auth/signin`, OpenID Connect, ID token by form post) and issues an `HttpOnly`, `SameSite=Strict` cookie for 90 days. The one allowed account is mapped to the same configured user id, so both ways lead to the same data.
 - The app never sees a token. That is safer than tokens in the browser, and their refresh would require a new sign-in every day. No client secret is needed, because the server calls no other API.
 - The policy `TimekeeperApi` (sync) accepts both schemes, `TimekeeperApiKey` (stamps) only the key: that endpoint accepts requests without a JSON body, which a foreign page could send together with a cookie.
-- The keys which protect the cookies are stored next to the database, so that sessions survive a new container.
+- The keys which protect the cookies are files, so that sessions survive a new container: next to the SQLite file, or in `KeysPath`. They are not in SQL Server, because then every start of the server would wake up a paused database.
 - The app asks `GET /api/v1/session` what is available. `SyncSettings.UseAccount` selects the session instead of the key, `SyncAuthenticator` applies it.
 - The cookie works only for the app which the server itself provides. An app on another origin uses the key. For a MAUI app add `AddJwtBearer` as another scheme of `TimekeeperApi` and another `ISyncAuthenticator`.
 

@@ -47,7 +47,8 @@ $env:TIMEKEEPER_HOST = "time.example.com"
 docker compose -f compose.yaml -f compose.https.yaml up -d --build
 ```
 
-[docs/Azure.md](docs/Azure.md) describes how to run it securely in Azure and what it costs.
+[docs/Azure.md](docs/Azure.md) describes how to run it securely in Azure, for about CHF 13 per month on a small VM
+or for free with some limits.
 
 ### Server configuration
 
@@ -58,9 +59,29 @@ Settings can come from `appsettings.json`, from environment variables (`Timekeep
 | `Timekeeper:ApiKey` | empty | Key for the API, at least 16 printable ASCII characters. If empty, no key is accepted; without Entra every API call is then rejected. |
 | `Timekeeper:UserId` | `default` | User to whom the data of this key belongs. |
 | `Timekeeper:TimeZone` | `Europe/Zurich` | Time zone for timestamps which the server creates itself. |
+| `Timekeeper:Database` | `Sqlite` | `Sqlite` or `SqlServer` (also for Azure SQL Database). |
 | `Timekeeper:DatabasePath` | `data/timekeeper.db` | SQLite file; in Docker `/data/timekeeper.db`. |
+| `Timekeeper:SqlServerConnectionString` | empty | Connection string for `SqlServer`, see below. |
+| `Timekeeper:KeysPath` | empty | Folder for the keys which protect the Entra sessions. If empty, `keys` next to the SQLite file; must be set for Entra with `SqlServer`. |
 | `Timekeeper:AllowedOrigins` | empty | Origins allowed by CORS, needed only if the app is hosted separately from the server. |
 | `Timekeeper:Entra:TenantId`, `:ClientId`, `:UserObjectId` | empty | Optional sign-in with Entra ID, see below. Set all three or none. |
+
+### SQL Server instead of SQLite (optional)
+
+SQLite is the right choice wherever the server has a real disk. For hosts without one, for example Azure App Service, the
+data can be in SQL Server or Azure SQL Database:
+
+```powershell
+$env:Timekeeper__Database = "SqlServer"
+$env:Timekeeper__SqlServerConnectionString = "Server=<server>;Database=timekeeper;User ID=<user>;Password=<password>"
+```
+
+In Azure use `Authentication=Active Directory Managed Identity` instead of user and password. The database must exist, and the
+user needs the roles `db_datareader`, `db_datawriter` and `db_ddladmin` in it. The server creates the tables with the first
+authenticated request, not when it starts, so that a paused Azure SQL database is only woken up when it is needed. While the
+database cannot be reached, the app is still served and the API answers with 503.
+
+To move from one database to the other, just start with an empty one: every synced device uploads its entries again.
 
 ### Sign-in with Microsoft Entra ID (optional)
 
@@ -88,6 +109,8 @@ UPDATE Users SET DatasetId = upper(
   hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' ||
   hex(randomblob(2)) || '-' || hex(randomblob(6)));
 ```
+
+With SQL Server use its own backups; the statement there is `UPDATE Users SET DatasetId = NEWID();`.
 
 ## Host the app without a backend
 
@@ -159,12 +182,25 @@ In the shortcut, set the request body to JSON and add the field `inactive` of ty
 | `src/Timekeeper.Core` | Model, calculation, export, sync client |
 | `src/Timekeeper.UI` | Pages and components, independent of the host (reusable for .NET MAUI) |
 | `src/Timekeeper.Web` | PWA host: IndexedDB, service worker, manifest |
-| `src/Timekeeper.Server` | API, SQLite database, serves the app |
+| `src/Timekeeper.Server` | API, SQLite or SQL Server database, serves the app |
 
 Run all tests:
 
 ```powershell
 dotnet test Timekeeper.slnx
+```
+
+The tests of the server also run against SQL Server in a container. Without Docker these tests are skipped, except in a CI
+build (`CI` is set), where they fail.
+
+SQLite and SQL Server have separate migrations. After a change of the model create both, with
+[dotnet-ef](https://learn.microsoft.com/ef/core/cli/dotnet):
+
+```powershell
+dotnet ef migrations add <Name> --project src/Timekeeper.Server --context TimekeeperDbContext --output-dir Data/Migrations
+$env:Timekeeper__Database = "SqlServer"; $env:Timekeeper__SqlServerConnectionString = "Server=design;Database=design"
+dotnet ef migrations add <Name> --project src/Timekeeper.Server --context SqlServerDbContext --output-dir Data/SqlServerMigrations
+Remove-Item env:Timekeeper__Database, env:Timekeeper__SqlServerConnectionString
 ```
 
 ### Builds on GitHub
