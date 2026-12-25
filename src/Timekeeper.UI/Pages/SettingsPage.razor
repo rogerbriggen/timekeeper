@@ -44,7 +44,7 @@
         <h2>@L["Language"]</h2>
         <label>
             <span class="visually-hidden">@L["Language"]</span>
-            <select name="language" value="@(settings.Language ?? "")" @onchange="SetLanguageAsync">
+            <select name="language" value="@(Settings.LanguageAtStart ?? "")" @onchange="SetLanguageAsync">
                 <option value="">@L["LanguageAuto"]</option>
                 <option value="de" lang="de">Deutsch</option>
                 <option value="en" lang="en">English</option>
@@ -159,6 +159,7 @@
     private bool _changedElsewhere;
     private int _inputVersion;
     private int _serverEdit;
+    private int _sessionLoad;
     private bool? _copied;
     private SessionInfo? _session;
     private string? _accountError;
@@ -187,6 +188,7 @@
     protected override async Task OnInitializedAsync()
     {
         Sync.StateChanged += Refresh;
+        Settings.Changed += ShowSettings;
         _settings = await Settings.GetAsync();
         _workday = DurationFormat.Format(_settings.Work.WorkdayMinutes);
         _server = _settings.Sync.ServerUrl;
@@ -195,7 +197,7 @@
         StateHasChanged();
         if (SignInResult is null)
         {
-            _session = await Account.GetSessionAsync();
+            await LoadSessionAsync();
             return;
         }
 
@@ -210,7 +212,7 @@
             _accountError = "ErrorSignIn";
         }
 
-        _session = await Account.GetSessionAsync();
+        await LoadSessionAsync();
 
         // A reload must not repeat the message.
         Navigation.NavigateTo("settings", replace: true);
@@ -236,12 +238,23 @@
         {
             await Account.SignOutAsync();
             _settings = await Settings.GetAsync();
-            _session = await Account.GetSessionAsync();
+            await LoadSessionAsync();
             Sync.RequestSync();
         }
         catch (Exception)
         {
             _accountError = "ErrorSignOut";
+        }
+    }
+
+    private async Task LoadSessionAsync()
+    {
+        // An answer which arrives late must not replace that of a newer request.
+        var load = ++_sessionLoad;
+        var session = await Account.GetSessionAsync();
+        if (load == _sessionLoad)
+        {
+            _session = session;
         }
     }
 
@@ -279,15 +292,16 @@
 
     private async Task SetServerAsync(ChangeEventArgs e)
     {
+        // A local copy, because a change from another tab can replace the field before the new address is saved.
+        var server = (e.Value as string)?.Trim();
         _serverEdit++;
-        _server = (e.Value as string)?.Trim();
-        _serverError = !string.IsNullOrEmpty(_server)
-            && !(Uri.TryCreate(_server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
+        _server = server;
+        _serverError = !string.IsNullOrEmpty(server)
+            && !(Uri.TryCreate(server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
         _changedElsewhere = false;
         if (!_serverError)
         {
-            var server = string.IsNullOrEmpty(_server) ? null : _server;
-            await SaveSyncAsync(s => ChangeServer(s, server));
+            await SaveSyncAsync(s => ChangeServer(s, string.IsNullOrEmpty(server) ? null : server));
         }
     }
 
@@ -363,5 +377,45 @@
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Sync.StateChanged -= Refresh;
+    // The settings can come from another tab or from an earlier save of this page. An input which differs from what was stored
+    // before has been edited since, and keeps its text.
+    private void ShowSettings() => _ = InvokeAsync(async () =>
+    {
+        if (_settings is not { } shown)
+        {
+            return;
+        }
+
+        _settings = await Settings.GetAsync();
+        if (_workday == DurationFormat.Format(shown.Work.WorkdayMinutes))
+        {
+            _workday = DurationFormat.Format(_settings.Work.WorkdayMinutes);
+        }
+
+        if ((_server ?? "") == (shown.Sync.ServerUrl ?? ""))
+        {
+            _server = _settings.Sync.ServerUrl;
+            if (!IsSameServer(shown.Sync.ServerUrl, _server))
+            {
+                // A key which the user is just typing is meant for the previous server. Only new elements discard it.
+                _changedElsewhere = true;
+                _inputVersion++;
+            }
+        }
+
+        StateHasChanged();
+
+        // Another tab has signed in or out, or has chosen another server.
+        if (shown.Sync.UseAccount != _settings.Sync.UseAccount)
+        {
+            await LoadSessionAsync();
+            StateHasChanged();
+        }
+    });
+
+    public void Dispose()
+    {
+        Sync.StateChanged -= Refresh;
+        Settings.Changed -= ShowSettings;
+    }
 }

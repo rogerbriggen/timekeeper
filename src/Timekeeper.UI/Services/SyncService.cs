@@ -128,7 +128,9 @@ public sealed class SyncService : IDisposable
         var received = 0;
         try
         {
-            var settings = (await _settings.GetAsync()).Sync;
+            // Another tab may have changed the server or turned the sync off. The entries, which all tabs share, must not
+            // go to the old server then.
+            var settings = (await _settings.ReloadAsync()).Sync;
             if (!settings.Enabled)
             {
                 LastResult = new SyncResult(SyncStatus.NotConfigured, 0, 0);

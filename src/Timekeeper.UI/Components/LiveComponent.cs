@@ -20,6 +20,8 @@ public abstract class LiveComponent : ComponentBase, IDisposable
 
     [Inject] private SyncService Sync { get; set; } = default!;
 
+    [Inject] private SettingsService Settings { get; set; } = default!;
+
     [Inject] private IPlatform Platform { get; set; } = default!;
 
     [Inject] private TimeProvider Clock { get; set; } = default!;
@@ -31,6 +33,7 @@ public abstract class LiveComponent : ComponentBase, IDisposable
     {
         Entries.Changed += Refresh;
         Sync.Changed += Refresh;
+        Settings.Changed += Refresh;
         Platform.Resumed += Refresh;
         _timer = Clock.CreateTimer(_ => Refresh(), null, RefreshInterval, RefreshInterval);
     }
@@ -68,6 +71,7 @@ public abstract class LiveComponent : ComponentBase, IDisposable
         _timer?.Dispose();
         Entries.Changed -= Refresh;
         Sync.Changed -= Refresh;
+        Settings.Changed -= Refresh;
         Platform.Resumed -= Refresh;
         GC.SuppressFinalize(this);
     }
