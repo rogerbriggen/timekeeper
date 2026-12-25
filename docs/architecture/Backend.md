@@ -217,6 +217,7 @@ The database and the Entra sign-in are chosen while the services are registered,
 
 - Access the data only through `UserDataWriter`, also for reading.
 - Take the user id only from `ICurrentUser`, never from the request.
-- Validate entries from outside with `TimeEntryValidator`.
+- Validate entries from outside with `TimeEntryValidator`, and check new dates with `DateLimits`. The sync ignores a date outside the limits
+  instead of rejecting the request, see [Domain and sync rules](DomainAndSync.md#dates-outside-the-limits).
 - Put routes and contracts which the app uses into `Timekeeper.Core/Sync`, and new types into `CoreJsonContext`.
 - Do not use the database before the caller is authenticated.

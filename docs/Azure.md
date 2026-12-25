@@ -16,7 +16,8 @@ There are two ways:
 The app works offline in both cases, so a slow or missing server delays only the sync. Take the VM if iPhone shortcuts must
 always work at once or if you use the app all day long; otherwise the free variant is enough. You can change later: a
 device which gets the address of another server uploads all its entries there, as soon as you have entered the key of that
-server and turned sync on again.
+server and turned sync on again. Only old entries with a
+[date outside the limits](architecture/DomainAndSync.md#dates-outside-the-limits) are not taken over.
 
 SQLite does not work on App Service and Container Apps: their persistent storage is a network share, on which its locks are
 unreliable ("database is locked", in the worst case a damaged file). Azure Bastion, Application Gateway, Front Door,
@@ -127,7 +128,8 @@ which was entered in the app before.
   informs, it does not stop anything.
 - **Update, about once a month:** the image contains .NET, which is not covered by the updates of the VM. Open SSH as in
   step 3, repeat step 4 without creating a new `azure.env`, and run `sudo docker compose pull caddy` before `up`.
-- **Backup:** each synced device has all entries and fills an empty server again. For a copy of the server, open SSH and run:
+- **Backup:** each synced device has all entries and fills an empty server again, except with old entries whose
+  [date is outside the limits](architecture/DomainAndSync.md#dates-outside-the-limits). For a copy of the server, open SSH and run:
 
   ```powershell
   ssh $vm "cd timekeeper && sudo docker compose stop timekeeper && sudo docker compose cp timekeeper:/data ./backup; sudo docker compose start timekeeper && sudo chown -R azureuser backup"
@@ -276,7 +278,8 @@ and the same three roles instead: allow SQL authentication on the server and rep
   *Free amount remaining* below 10,000 vCore seconds.
 - **Update Timekeeper:** delete `artifacts/azure` and repeat the last three commands of step 4. Azure updates .NET itself.
 - **Backup:** Azure keeps backups for seven days. A restored database is not free any more, so delete it when it is no
-  longer needed. Each synced device also has all entries and fills an empty server again.
+  longer needed. Each synced device also has all entries and fills an empty server again, except with old entries whose
+  [date is outside the limits](architecture/DomainAndSync.md#dates-outside-the-limits).
 - **Lost device:** change `Timekeeper__ApiKey` and `Timekeeper__StampApiKey`, and set `Timekeeper__KeysPath` to a new folder,
   for example `/home/timekeeper/keys2`, which ends all Entra sessions.
 - **Remove everything:** `az group delete -n timekeeper-free` and `az ad app delete --id $appId`.
