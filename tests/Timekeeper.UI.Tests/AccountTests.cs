@@ -123,6 +123,21 @@ public sealed class AccountTests : AppContextBase
     }
 
     [Fact]
+    public async Task A_newer_sign_in_of_another_tab_replaces_the_older_one()
+    {
+        Store.Settings = Store.Settings with { Sync = new SyncSettings { ApiKey = "test-key", SignInAttempt = Attempt } };
+        await Get<SettingsService>().GetAsync();
+        var newer = Store.Settings.Sync with { SignInAttempt = Guid.NewGuid() };
+        Store.Settings = Store.Settings with { Sync = newer };
+        Backend.Session = SignedIn;
+
+        var page = OpenLink($"settings?signin=ok&attempt={Attempt}");
+
+        page.WaitForElement("[role=alert]");
+        Assert.Equal(newer, Store.Settings.Sync);
+    }
+
+    [Fact]
     public void A_sign_in_which_cannot_be_checked_keeps_the_key()
     {
         EnableSync();

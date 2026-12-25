@@ -41,19 +41,24 @@ public sealed class AccountService(HttpClient http, SettingsService settings, Na
     public async Task<bool> CompleteSignInAsync()
     {
         var parameters = new Uri(navigation.Uri).Query.TrimStart('?').Split('&');
-        if ((await settings.GetAsync()).Sync.SignInAttempt is not { } attempt
-            || !parameters.Contains($"{ApiRoutes.SignInAttempt}={attempt}")
-            || await GetSessionAsync() is not { IsSignedIn: true })
+        if (await GetSessionAsync() is not { IsSignedIn: true })
         {
             return false;
         }
 
-        // The key is not needed any more, and scripts could read it, unlike the cookie of the session.
-        await settings.UpdateAsync(s => s with
+        // Compared with the stored settings while they are changed, because another tab may have started a newer sign-in.
+        var isCompleted = false;
+        await settings.UpdateAsync(s =>
         {
-            Sync = s.Sync with { Enabled = true, UseAccount = true, ServerUrl = null, ApiKey = null, SignInAttempt = null },
+            isCompleted = s.Sync.SignInAttempt is { } attempt && parameters.Contains($"{ApiRoutes.SignInAttempt}={attempt}");
+
+            // The key is not needed any more, and scripts could read it, unlike the cookie of the session.
+            return !isCompleted ? s : s with
+            {
+                Sync = s.Sync with { Enabled = true, UseAccount = true, ServerUrl = null, ApiKey = null, SignInAttempt = null },
+            };
         });
-        return true;
+        return isCompleted;
     }
 
     /// <exception cref="HttpRequestException">The session still exists, because the backend was not reached.</exception>
