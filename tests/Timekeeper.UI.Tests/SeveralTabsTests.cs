@@ -119,6 +119,25 @@ public sealed class SeveralTabsTests : AppContextBase
     }
 
     [Fact]
+    public async Task A_sign_in_in_another_tab_replaces_the_offer_to_sign_in()
+    {
+        Backend.Session = new SessionInfo(true, false, null);
+        var page = OpenSettings();
+        page.WaitForElement(".sign-in");
+
+        Backend.Session = new SessionInfo(true, true, "Test User");
+        SaveInAnotherTab(s => s with { Sync = new SyncSettings { Enabled = true, UseAccount = true } });
+        await Get<SettingsService>().ReloadAsync();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("Test User", page.Find(".account").TextContent);
+            Assert.NotEmpty(page.FindAll(".sign-out"));
+            Assert.Empty(page.FindAll(".sign-in"));
+        });
+    }
+
+    [Fact]
     public async Task An_own_change_of_the_server_keeps_the_input_of_the_key()
     {
         var page = OpenSettings();

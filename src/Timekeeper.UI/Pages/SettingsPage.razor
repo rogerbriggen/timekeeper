@@ -159,6 +159,7 @@
     private bool _changedElsewhere;
     private int _inputVersion;
     private int _serverEdit;
+    private int _sessionLoad;
     private bool? _copied;
     private SessionInfo? _session;
     private string? _accountError;
@@ -196,7 +197,7 @@
         StateHasChanged();
         if (SignInResult is null)
         {
-            _session = await Account.GetSessionAsync();
+            await LoadSessionAsync();
             return;
         }
 
@@ -211,7 +212,7 @@
             _accountError = "ErrorSignIn";
         }
 
-        _session = await Account.GetSessionAsync();
+        await LoadSessionAsync();
 
         // A reload must not repeat the message.
         Navigation.NavigateTo("settings", replace: true);
@@ -224,12 +225,23 @@
         {
             await Account.SignOutAsync();
             _settings = await Settings.GetAsync();
-            _session = await Account.GetSessionAsync();
+            await LoadSessionAsync();
             Sync.RequestSync();
         }
         catch (Exception)
         {
             _accountError = "ErrorSignOut";
+        }
+    }
+
+    private async Task LoadSessionAsync()
+    {
+        // An answer which arrives late must not replace that of a newer request.
+        var load = ++_sessionLoad;
+        var session = await Account.GetSessionAsync();
+        if (load == _sessionLoad)
+        {
+            _session = session;
         }
     }
 
@@ -379,6 +391,13 @@
         }
 
         StateHasChanged();
+
+        // Another tab has signed in or out, or has chosen another server.
+        if (shown.Sync.UseAccount != _settings.Sync.UseAccount)
+        {
+            await LoadSessionAsync();
+            StateHasChanged();
+        }
     });
 
     public void Dispose()
