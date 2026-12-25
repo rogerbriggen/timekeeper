@@ -45,7 +45,8 @@
   <data name="ErrorGone" xml:space="preserve"><value>Dieser Eintrag existiert nicht mehr.</value></data>
   <data name="ErrorRange" xml:space="preserve"><value>Das Enddatum darf nicht vor dem Startdatum liegen, und der Zeitraum darf höchstens 10 Jahre umfassen.</value></data>
   <data name="ErrorSave" xml:space="preserve"><value>Speichern fehlgeschlagen. Bitte versuche es erneut.</value></data>
-  <data name="ErrorServerUrl" xml:space="preserve"><value>Bitte gib eine Adresse mit http:// oder https:// ein oder lasse das Feld leer.</value></data>
+  <data name="ErrorServerHttps" xml:space="preserve"><value>Dieser Server braucht eine Adresse mit https://. Ohne Verschlüsselung könnten andere deinen API-Schlüssel und deine Einträge lesen.</value></data>
+  <data name="ErrorServerUrl" xml:space="preserve"><value>Bitte gib eine Adresse mit https:// ein oder lasse das Feld leer.</value></data>
   <data name="ErrorSignIn" xml:space="preserve"><value>Die Anmeldung hat nicht geklappt. Bitte verwende das Konto, das auf diesem Server zugelassen ist.</value></data>
   <data name="ErrorSignOut" xml:space="preserve"><value>Du bist noch angemeldet, weil der Server nicht erreichbar ist.</value></data>
   <data name="ErrorTime" xml:space="preserve"><value>Bitte gib eine gültige Zeit ein.</value></data>
@@ -147,6 +148,7 @@
   <data name="SyncFailed" xml:space="preserve"><value>Synchronisation fehlgeschlagen.</value></data>
   <data name="SyncInvalidResponse" xml:space="preserve"><value>Der Server hat unerwartet geantwortet. Prüfe die Adresse.</value></data>
   <data name="SyncNotConfigured" xml:space="preserve"><value>Noch nicht eingerichtet: Es fehlt die Anmeldung oder ein gültiger API-Schlüssel.</value></data>
+  <data name="SyncNotEncrypted" xml:space="preserve"><value>Nicht synchronisiert, weil die Verbindung zum Server nicht verschlüsselt ist. Gib seine Adresse mit https:// ein.</value></data>
   <data name="SyncNotYet" xml:space="preserve"><value>Noch nicht synchronisiert.</value></data>
   <data name="SyncNow" xml:space="preserve"><value>Jetzt synchronisieren</value></data>
   <data name="SyncOffline" xml:space="preserve"><value>Der Server ist nicht erreichbar.</value></data>

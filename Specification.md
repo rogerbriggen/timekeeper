@@ -87,6 +87,15 @@ The server restricts with HTTP headers what a browser may do with the app. The d
 - A browser which has opened the app with HTTPS uses only HTTPS for this host name for one year, on all ports. This does not apply to `localhost` and to other host names of the domain.
 - An installed app gets changed headers with an update.
 
+## Decision: only encrypted connections for the sync (2026-12-25)
+
+With HTTP, anybody in the network could read and change the API key and all entries. The browser blocks such a connection to another server since the decision above, but the app only said that the server cannot be reached.
+
+- The app itself checks the same rule: HTTPS for every server, HTTP only for the server which provides the app, and for `localhost` and `127.0.0.1`.
+- The settings reject another address with HTTP and name the reason. Nothing is changed by the attempt.
+- An address which was stored before is not used any more. The app sends nothing to it, and the sync status names the reason. The address is not changed to HTTPS automatically, because the user has to confirm another server.
+- With Docker, the port of the server is reachable only from the same computer. Another address can be set, for a reverse proxy elsewhere or for a network which the user trusts.
+
 ## Decision: allowed dates (2026-12-25)
 
 The app opens only days of the years 1900 to 2200. The stamp endpoint and the sync accepted others, for example after a typing error in a shortcut. Such an entry could not be opened, and it shifted the first recorded day.

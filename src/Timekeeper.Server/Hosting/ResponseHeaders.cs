@@ -62,7 +62,8 @@ public static class ResponseHeaders
     private static string ContentSecurityPolicy(bool isDevelopment)
     {
         // The user can enter any server for the sync, so its address is not known here. HTTP is allowed only on the same
-        // device. The policy syntax has no IPv6 addresses, so "http://[::1]" cannot be listed.
+        // device. The policy syntax has no IPv6 addresses, so "http://[::1]" cannot be listed. SyncServer in Core checks the same
+        // rule before a sync, so that the user sees the reason.
         var connect = "'self' https: http://localhost:* http://127.0.0.1:*";
         if (isDevelopment)
         {

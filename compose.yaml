@@ -3,7 +3,8 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      # HTTP is not encrypted, so by default only this computer can connect, for example a reverse proxy on it.
+      - "${TIMEKEEPER_BIND_ADDRESS:-127.0.0.1}:8080:8080"
     environment:
       # From the environment or a .env file. At least 16 characters; without it only the Entra sign-in below can sync.
       Timekeeper__ApiKey: ${TIMEKEEPER_API_KEY:-}

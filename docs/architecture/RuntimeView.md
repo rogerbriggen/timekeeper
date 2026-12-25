@@ -62,7 +62,8 @@ flowchart TB
     server -- "metadata,<br/>signing keys" --> entra
 ```
 
-- With Caddy, the port of the server is not published, so nobody can go around the proxy.
+- With Caddy, the port of the server is not published, so nobody can go around the proxy. Without it, `compose.yaml` publishes the port
+  only on `127.0.0.1`; `TIMEKEEPER_BIND_ADDRESS` sets another address, for example for a proxy on another computer.
 - `ASPNETCORE_FORWARDEDHEADERS_ENABLED` has to be on behind a proxy. Otherwise the server believes that it is called with HTTP,
   builds the wrong address for the return from Entra and does not tell browsers to use only HTTPS.
 - The volume also contains the keys which protect the sessions, so that they survive a new container.
@@ -128,6 +129,7 @@ flowchart LR
 ```
 
 - The server must allow the origin of the app in `Timekeeper:AllowedOrigins`.
+- The server needs HTTPS, except on `localhost` and `127.0.0.1`. The app does not sync with another address.
 - The sync works only with the API key. The cookie of the Entra sign-in is valid only for the app which the server itself provides.
 
 ## Scenarios
