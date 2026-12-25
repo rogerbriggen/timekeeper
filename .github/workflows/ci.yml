@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its running build; builds of main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore
+        run: dotnet restore Timekeeper.slnx
+
+      - name: Build
+        run: dotnet build Timekeeper.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test Timekeeper.slnx -c Release --no-build --logger "trx;LogFilePrefix=tests" --results-directory artifacts/test-results
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: artifacts/test-results
+          if-no-files-found: ignore
+
+      # Without a native launcher the output is the same for every platform: dotnet Timekeeper.Server.dll
+      - name: Publish server with app
+        run: dotnet publish src/Timekeeper.Server -c Release -p:UseAppHost=false -o artifacts/server
+
+      - name: Publish static app
+        run: dotnet publish src/Timekeeper.Web -c Release -o artifacts/web
+
+      - name: Upload server with app
+        uses: actions/upload-artifact@v7
+        with:
+          name: timekeeper-server
+          path: artifacts/server
+          if-no-files-found: error
+
+      - name: Upload static app
+        uses: actions/upload-artifact@v7
+        with:
+          name: timekeeper-web
+          path: artifacts/web/wwwroot
+          if-no-files-found: error
