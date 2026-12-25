@@ -99,7 +99,7 @@ flowchart TB
 | `Totals` | Worked time, target and difference of a period |
 | `DayList` | Table with one row per day |
 | `Difference` | A signed difference with its color, or a dash if the day is not due |
-| `EntryDialog` | Adds, edits, activates and deletes one entry |
+| `EntryDialog` | Adds, edits, activates and deletes one entry. Saves only what differs from the version which it has shown. |
 | `Modal` | Native `<dialog>` element |
 | `ToastHost` | Short message, often with undo; it stays during navigation |
 
@@ -152,6 +152,10 @@ so that an older load which finishes late cannot overwrite a newer one.
 
 A change of an existing entry can meet a running sync. `EntryService` therefore stores it only if the entry is still the version which
 was read (`TryReplaceLocalAsync`), and otherwise repeats the change on the new version.
+
+The edit dialog can stay open for a long time, in which sync may store a newer version. It therefore passes the version which it has shown
+to `EntryService`, which changes only the fields that differ from it, see [Changes](DomainAndSync.md#changes). There is no message about
+the merge; if the entry is on another day afterwards, the toast names that day.
 
 ## Storage in the browser
 

@@ -85,6 +85,9 @@ flowchart LR
 
 - Every change goes through `EntryFactory`, which validates and sets `ModifiedAt` to `max(now, previous + 1 ms)`. An edit is
   therefore always newer than what it replaces, even if the clocks of two devices differ.
+- An edit changes only what the user has changed compared with the version shown in the dialog. Everything else comes from the version which
+  is stored when the user saves, because sync can have received a newer one in the meantime. Day and time of a timestamp count as one
+  value, so that the result is never a point in time which nobody has entered. Day and length of a duration are separate values.
 - An entry is immutable. A change creates a copy with the same `Id`.
 - Deleting sets `IsDeleted` and keeps the entry as a tombstone, so that the deletion reaches the other devices. Undo restores it.
 
@@ -107,7 +110,7 @@ Undoing a deletion leads back to the state before it.
 
 - Offline first: the app reads and writes only the local store. Sync runs in the background and its failure never blocks the user.
 - `POST /api/v1/sync` pushes up to 500 local changes and returns everything above the client's cursor, in pages.
-- Last write wins by `ModifiedAt`. If equal, the version on the server stays. If a pushed entry loses, the response contains the server version.
+- Last write wins by `ModifiedAt`, for the whole entry. If equal, the version on the server stays. If a pushed entry loses, the response contains the server version.
 - The server gives each accepted change a revision from a counter per user, in the same transaction as the change. The cursor is the
   highest revision received.
 - Each user's data set has a random id. If the client's id differs (other server, other user, new database) or its cursor is higher than

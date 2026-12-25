@@ -69,7 +69,7 @@
 
     [Parameter, EditorRequired] public EntryKind Kind { get; set; }
 
-    /// <summary>The entry to edit, or null to add one.</summary>
+    /// <summary>The entry to edit in the version which was shown when the dialog was opened, or null to add one.</summary>
     [Parameter] public TimeEntry? Existing { get; set; }
 
     [Parameter, EditorRequired] public DateOnly Date { get; set; }
@@ -150,9 +150,9 @@
             var saved = (Kind, Existing) switch
             {
                 (EntryKind.Timestamp, null) => await Entries.AddTimestampAsync(date, time, _note),
-                (EntryKind.Timestamp, { } e) => await Entries.EditTimestampAsync(e.Id, date, time, _note),
+                (EntryKind.Timestamp, { } e) => await Entries.EditTimestampAsync(e, date, time, _note),
                 (_, null) => await Entries.AddDurationAsync(date, minutes, _note),
-                (_, { } e) => await Entries.EditDurationAsync(e.Id, date, minutes, _note),
+                (_, { } e) => await Entries.EditDurationAsync(e, date, minutes, _note),
             };
             if (saved is null)
             {

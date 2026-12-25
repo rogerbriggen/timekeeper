@@ -173,7 +173,8 @@ In the shortcut, set the request body to JSON and add the field `inactive` of ty
 - An open last timestamp counts until now if it is today. On a past day it counts zero and the day is marked as incomplete.
 - The target of a week or month includes only days which are due: neither future days nor days before your first entry.
 - The workday settings also apply to past days. They are stored per device and are not synced.
-- If the same entry was changed on two devices, the later change wins.
+- If the same entry was changed on two devices, the later change wins. If the other change arrives while you are editing the entry,
+  only what you have changed yourself is replaced.
 
 ## Development
 

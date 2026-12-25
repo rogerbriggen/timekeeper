@@ -14,7 +14,7 @@ public sealed class EntryServiceTests : AppContextBase
         service.Changed += () => changes++;
 
         var added = await service.AddTimestampAsync(Today, new TimeOnly(8, 0), "start");
-        var edited = await service.EditTimestampAsync(added.Id, Today, new TimeOnly(8, 30), null);
+        var edited = await service.EditTimestampAsync(added, Today, new TimeOnly(8, 30), null);
         var deleted = await service.DeleteAsync(added.Id);
         var afterDelete = Store.Active.Count;
         var restored = await service.RestoreAsync(added.Id);
@@ -40,7 +40,7 @@ public sealed class EntryServiceTests : AppContextBase
             _ = Store.ApplySyncAsync([], [received], new(Guid.NewGuid(), 1));
         };
 
-        var edited = await service.EditTimestampAsync(added.Id, Today, new TimeOnly(9, 0), "mine");
+        var edited = await service.EditTimestampAsync(added, Today, new TimeOnly(9, 0), "mine");
 
         Assert.True(edited!.ModifiedAt > received.ModifiedAt);
         Assert.Equal(edited, Assert.Single(Store.All));
@@ -53,7 +53,7 @@ public sealed class EntryServiceTests : AppContextBase
         var added = await service.AddDurationAsync(Today, -30, null);
         await service.DeleteAsync(added.Id);
 
-        Assert.Null(await service.EditDurationAsync(added.Id, Today, 60, null));
+        Assert.Null(await service.EditDurationAsync(added, Today, 60, null));
         Assert.Null(await service.DeleteAsync(added.Id));
         Assert.Null(await service.RestoreAsync(Guid.NewGuid()));
     }
