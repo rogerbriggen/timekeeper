@@ -54,7 +54,7 @@ The routes which the app calls are in `ApiRoutes` in `Timekeeper.Core`.
 | `POST /api/v1/sync` | API key or session | Exchange changes, up to 500 entries and 2 MB per request |
 | `POST /api/v1/stamps` | API key only | Add one timestamp; the body is optional, up to 16 KB |
 | `GET /api/v1/session` | anonymous | Is the Entra sign-in available, and who is signed in? |
-| `GET /api/auth/signin` | anonymous | Starts the sign-in; 404 without Entra |
+| `GET /api/auth/signin` | anonymous | Starts the sign-in; 404 without Entra. The optional GUID `attempt` is returned to the app after a successful sign-in |
 | `POST /api/auth/callback` | Entra | Receives the ID token; exists only with Entra |
 | `POST /api/auth/signout` | anonymous | Ends the session, if there is one |
 | `GET /health` | anonymous | The process is running; does not check the database |

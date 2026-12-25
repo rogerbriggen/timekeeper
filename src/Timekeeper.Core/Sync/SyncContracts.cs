@@ -10,6 +10,13 @@ public static class ApiRoutes
     public const string Session = "/api/v1/session";
     public const string SignIn = "/api/auth/signin";
     public const string SignOut = "/api/auth/signout";
+
+    /// <summary>
+    /// Query parameter of <see cref="SignIn"/> with a GUID. The backend returns it after a successful sign-in, so that the app
+    /// recognizes the sign-in which it has started.
+    /// </summary>
+    public const string SignInAttempt = "attempt";
+
     public const string ApiKeyHeader = "X-Api-Key";
 }
 

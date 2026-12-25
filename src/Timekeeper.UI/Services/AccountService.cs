@@ -29,31 +29,29 @@ public sealed class AccountService(HttpClient http, SettingsService settings, Na
     /// <summary>Leaves the app; the backend returns to the settings page.</summary>
     public async Task SignIn()
     {
-        await settings.UpdateAsync(s => s with { Sync = s.Sync with { SignInStarted = true } });
-        navigation.NavigateTo(ApiRoutes.SignIn, forceLoad: true);
+        var attempt = Guid.NewGuid();
+        await settings.UpdateAsync(s => s with { Sync = s.Sync with { SignInAttempt = attempt } });
+        navigation.NavigateTo($"{ApiRoutes.SignIn}?{ApiRoutes.SignInAttempt}={attempt}", forceLoad: true);
     }
 
     /// <summary>
     /// Uses the session for the sync from now on and removes the API key. False, and nothing of this happens, if there is
-    /// no session or if the app has not started a sign-in: a foreign link can lead here as well.
+    /// no session or if the address does not belong to the sign-in which the app has started: a foreign link can lead here as well.
     /// </summary>
     public async Task<bool> CompleteSignInAsync()
     {
-        if (!(await settings.GetAsync()).Sync.SignInStarted)
+        var parameters = new Uri(navigation.Uri).Query.TrimStart('?').Split('&');
+        if ((await settings.GetAsync()).Sync.SignInAttempt is not { } attempt
+            || !parameters.Contains($"{ApiRoutes.SignInAttempt}={attempt}")
+            || await GetSessionAsync() is not { IsSignedIn: true })
         {
-            return false;
-        }
-
-        if (await GetSessionAsync() is not { IsSignedIn: true })
-        {
-            await settings.UpdateAsync(s => s with { Sync = s.Sync with { SignInStarted = false } });
             return false;
         }
 
         // The key is not needed any more, and scripts could read it, unlike the cookie of the session.
         await settings.UpdateAsync(s => s with
         {
-            Sync = s.Sync with { Enabled = true, UseAccount = true, ServerUrl = null, ApiKey = null, SignInStarted = false },
+            Sync = s.Sync with { Enabled = true, UseAccount = true, ServerUrl = null, ApiKey = null, SignInAttempt = null },
         });
         return true;
     }

@@ -10,21 +10,27 @@ namespace Timekeeper.UI.Tests;
 public sealed class AccountTests : AppContextBase
 {
     private static readonly SessionInfo SignedIn = new(true, true, "Test User");
+    private static readonly Guid Attempt = new("11111111-2222-3333-4444-555555555555");
 
     /// <param name="result">The result with which the backend returns from a sign-in started by the app.</param>
     private IRenderedComponent<SettingsPage> Open(string? result = null)
     {
         if (result is not null)
         {
-            Store.Settings = Store.Settings with { Sync = Store.Settings.Sync with { SignInStarted = true } };
+            Store.Settings = Store.Settings with { Sync = Store.Settings.Sync with { SignInAttempt = Attempt } };
         }
 
-        return OpenLink(result);
+        return OpenLink(result switch
+        {
+            null => "settings",
+            "ok" => $"settings?signin=ok&attempt={Attempt}",
+            _ => $"settings?signin={result}",
+        });
     }
 
-    private IRenderedComponent<SettingsPage> OpenLink(string? result)
+    private IRenderedComponent<SettingsPage> OpenLink(string address)
     {
-        Get<NavigationManager>().NavigateTo(result is null ? "settings" : $"settings?signin={result}");
+        Get<NavigationManager>().NavigateTo(address);
         var page = Render<SettingsPage>();
         page.WaitForElement("input[name=workday]");
         return page;
@@ -50,8 +56,9 @@ public sealed class AccountTests : AppContextBase
 
         page.WaitForElement(".sign-in").Click();
 
-        page.WaitForAssertion(() => Assert.EndsWith(ApiRoutes.SignIn, Get<NavigationManager>().Uri));
-        Assert.True(Store.Settings.Sync.SignInStarted);
+        page.WaitForAssertion(() => Assert.Contains(ApiRoutes.SignIn, Get<NavigationManager>().Uri));
+        Assert.NotNull(Store.Settings.Sync.SignInAttempt);
+        Assert.EndsWith($"{ApiRoutes.SignIn}?attempt={Store.Settings.Sync.SignInAttempt}", Get<NavigationManager>().Uri);
         Assert.False(Store.Settings.Sync.UseAccount);
     }
 
@@ -91,15 +98,25 @@ public sealed class AccountTests : AppContextBase
         Assert.Equal("de", Store.Settings.Language);
     }
 
-    [Fact]
-    public void A_foreign_link_does_not_complete_a_sign_in()
+    [Theory]
+    [InlineData("settings?signin=ok", false)]
+    [InlineData("settings?signin=ok", true)]
+    [InlineData("settings?signin=ok&attempt=", false)]
+    [InlineData("settings?signin=ok&attempt=99999999-9999-9999-9999-999999999999", true)]
+    public void A_foreign_link_does_not_complete_a_sign_in(string link, bool abandonedAttempt)
     {
         // The session still exists from before the change to another server.
-        var before = new SyncSettings { Enabled = true, ServerUrl = "https://sync.example", ApiKey = "test-key" };
+        var before = new SyncSettings
+        {
+            Enabled = true,
+            ServerUrl = "https://sync.example",
+            ApiKey = "test-key",
+            SignInAttempt = abandonedAttempt ? Attempt : null,
+        };
         Store.Settings = Store.Settings with { Sync = before };
         Backend.Session = SignedIn;
 
-        var page = OpenLink("ok");
+        var page = OpenLink(link);
 
         page.WaitForElement("[role=alert]");
         Assert.Equal(before, Store.Settings.Sync);
@@ -114,7 +131,7 @@ public sealed class AccountTests : AppContextBase
         var page = Open("ok");
 
         page.WaitForElement("[role=alert]");
-        Assert.Equal(new SyncSettings { Enabled = true, ApiKey = "test-key" }, Store.Settings.Sync);
+        Assert.Equal(new SyncSettings { Enabled = true, ApiKey = "test-key", SignInAttempt = Attempt }, Store.Settings.Sync);
     }
 
     [Theory]
