@@ -4,6 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AccountUsed" xml:space="preserve"><value>Die Synchronisation verwendet dein Microsoft-Konto.</value></data>
   <data name="Activate" xml:space="preserve"><value>Aktivieren</value></data>
   <data name="ActivateAt" xml:space="preserve"><value>Aktivieren: Zeitstempel {0}</value></data>
   <data name="ActivateHint" xml:space="preserve"><value>Dieser Zeitstempel zählt noch nicht. Beim Speichern wird er mit der hier eingetragenen Zeit aktiviert.</value></data>
@@ -45,6 +46,8 @@
   <data name="ErrorRange" xml:space="preserve"><value>Das Enddatum darf nicht vor dem Startdatum liegen, und der Zeitraum darf höchstens 10 Jahre umfassen.</value></data>
   <data name="ErrorSave" xml:space="preserve"><value>Speichern fehlgeschlagen. Bitte versuche es erneut.</value></data>
   <data name="ErrorServerUrl" xml:space="preserve"><value>Bitte gib eine Adresse mit http:// oder https:// ein oder lasse das Feld leer.</value></data>
+  <data name="ErrorSignIn" xml:space="preserve"><value>Die Anmeldung hat nicht geklappt. Bitte verwende das Konto, das auf diesem Server zugelassen ist.</value></data>
+  <data name="ErrorSignOut" xml:space="preserve"><value>Du bist noch angemeldet, weil der Server nicht erreichbar ist.</value></data>
   <data name="ErrorTime" xml:space="preserve"><value>Bitte gib eine gültige Zeit ein.</value></data>
   <data name="ErrorWorkday" xml:space="preserve"><value>Bitte gib eine Länge zwischen 0:01 und 24:00 ein, zum Beispiel 8:24.</value></data>
   <data name="ExampleNote" xml:space="preserve"><value>Text</value></data>
@@ -116,7 +119,12 @@
   <data name="Shortcut6" xml:space="preserve"><value>Benenne den Kurzbefehl und starte ihn vom Home-Bildschirm, mit Siri oder in einer Automation.</value></data>
   <data name="ShortcutsTitle" xml:space="preserve"><value>iPhone-Kurzbefehle</value></data>
   <data name="SignAdd" xml:space="preserve"><value>Addieren</value></data>
+  <data name="SignIn" xml:space="preserve"><value>Anmelden</value></data>
+  <data name="SignInAgain" xml:space="preserve"><value>Deine Anmeldung ist abgelaufen. Bitte melde dich neu an, damit die Synchronisation läuft.</value></data>
+  <data name="SignInMicrosoft" xml:space="preserve"><value>Mit Microsoft anmelden</value></data>
+  <data name="SignOut" xml:space="preserve"><value>Abmelden</value></data>
   <data name="SignSubtract" xml:space="preserve"><value>Abziehen</value></data>
+  <data name="SignedInAs" xml:space="preserve"><value>Angemeldet als {0}</value></data>
   <data name="StampNow" xml:space="preserve"><value>Jetzt stempeln</value></data>
   <data name="Stamped" xml:space="preserve"><value>Zeitstempel {0} erfasst.</value></data>
   <data name="StampedInactive" xml:space="preserve"><value>Inaktiver Zeitstempel {0} erfasst.</value></data>
@@ -136,7 +144,7 @@
   <data name="SyncEnable" xml:space="preserve"><value>Mit einem Server synchronisieren</value></data>
   <data name="SyncFailed" xml:space="preserve"><value>Synchronisation fehlgeschlagen.</value></data>
   <data name="SyncInvalidResponse" xml:space="preserve"><value>Der Server hat unerwartet geantwortet. Prüfe die Adresse.</value></data>
-  <data name="SyncNotConfigured" xml:space="preserve"><value>Noch nicht eingerichtet: API-Schlüssel fehlt oder ist ungültig.</value></data>
+  <data name="SyncNotConfigured" xml:space="preserve"><value>Noch nicht eingerichtet: Es fehlt die Anmeldung oder ein gültiger API-Schlüssel.</value></data>
   <data name="SyncNotYet" xml:space="preserve"><value>Noch nicht synchronisiert.</value></data>
   <data name="SyncNow" xml:space="preserve"><value>Jetzt synchronisieren</value></data>
   <data name="SyncOffline" xml:space="preserve"><value>Der Server ist nicht erreichbar.</value></data>

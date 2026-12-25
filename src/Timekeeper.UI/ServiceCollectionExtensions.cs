@@ -19,11 +19,12 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<EntryFactory>();
         services.TryAddSingleton<WorkCalculator>();
-        services.TryAddSingleton<ISyncAuthenticator, ApiKeyAuthenticator>();
+        services.TryAddSingleton<ISyncAuthenticator, SyncAuthenticator>();
         services.TryAddScoped<SyncClient>();
 
         services.TryAddScoped<SettingsService>();
         services.TryAddScoped<SyncService>();
+        services.TryAddScoped<AccountService>();
         services.TryAddScoped<EntryService>();
         services.TryAddScoped<ExportService>();
         services.TryAddScoped<ToastService>();

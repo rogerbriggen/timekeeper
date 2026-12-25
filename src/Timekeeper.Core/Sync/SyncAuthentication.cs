@@ -11,6 +11,19 @@ public interface ISyncAuthenticator
     ValueTask AuthenticateAsync(HttpRequestMessage request, SyncSettings settings, CancellationToken ct);
 }
 
+/// <summary>Uses the API key or the session of the signed-in account, depending on the settings.</summary>
+public sealed class SyncAuthenticator : ISyncAuthenticator
+{
+    private readonly ApiKeyAuthenticator _apiKey = new();
+
+    // The browser sends the session cookie only to the server of this app.
+    public bool IsConfigured(SyncSettings settings) =>
+        settings.UseAccount ? string.IsNullOrWhiteSpace(settings.ServerUrl) : _apiKey.IsConfigured(settings);
+
+    public ValueTask AuthenticateAsync(HttpRequestMessage request, SyncSettings settings, CancellationToken ct) =>
+        settings.UseAccount ? ValueTask.CompletedTask : _apiKey.AuthenticateAsync(request, settings, ct);
+}
+
 public sealed class ApiKeyAuthenticator : ISyncAuthenticator
 {
     public bool IsConfigured(SyncSettings settings)
