@@ -114,6 +114,9 @@ Undoing a deletion leads back to the state before it.
   the last revision (restored database), the server answers `ResetRequired`; the client marks everything dirty and starts from cursor 0.
 - A restored database is noticed with certainty only if it gets a new id, see the [README](../../README.md#backup-and-restore).
 - Settings are not synced.
+- The access belongs to one server. If the server address changes, `SettingsPage` removes the API key, stops using the account and turns
+  the sync off. Entering the access again and turning on the sync is the consent to send all entries to the other server; the Entra
+  sign-in does both for the server of the app. White space or a slash at the end of the address is not a change.
 
 ### Who knows what
 

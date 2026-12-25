@@ -58,6 +58,10 @@
             <input type="checkbox" name="sync-enabled" checked="@settings.Sync.Enabled" @onchange="SetEnabledAsync" />
             <span>@L["SyncEnable"]</span>
         </label>
+        @if (!settings.Sync.Enabled)
+        {
+            <p class="hint sync-upload">@L["SyncSendsAll"]</p>
+        }
         <label>
             <span>@L["ServerUrl"]</span>
             <input type="url" name="server" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@L["ServerUrlSameOrigin"]"
@@ -66,6 +70,10 @@
         @if (_serverError)
         {
             <p class="error" role="alert">@L["ErrorServerUrl"]</p>
+        }
+        else if (_accessRemoved && settings.Sync is { Enabled: false, ApiKey: null })
+        {
+            <p class="server-changed" role="status">@L["ServerChanged"]</p>
         }
         @if (settings.Sync.UseAccount)
         {
@@ -143,6 +151,7 @@
     private string? _server;
     private bool _workdayError;
     private bool _serverError;
+    private bool _accessRemoved;
     private bool? _copied;
     private SessionInfo? _session;
     private string? _accountError;
@@ -253,11 +262,27 @@
             && !(Uri.TryCreate(_server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
         if (!_serverError)
         {
-            await SaveSyncAsync(s => string.IsNullOrEmpty(_server)
-                ? s with { ServerUrl = null }
-                : s with { ServerUrl = _server, UseAccount = false });
+            await SaveSyncAsync(ChangeServer);
         }
     }
+
+    // The key belongs to the previous server, and another one gets all entries. So nothing may be sent to it before
+    // the user has turned on the sync again.
+    private SyncSettings ChangeServer(SyncSettings sync)
+    {
+        var server = string.IsNullOrEmpty(_server) ? null : _server;
+        if (IsSameServer(sync.ServerUrl, server))
+        {
+            return sync with { ServerUrl = server };
+        }
+
+        _accessRemoved = sync.Enabled || sync.UseAccount || !string.IsNullOrEmpty(sync.ApiKey);
+        return sync with { ServerUrl = server, Enabled = false, UseAccount = false, ApiKey = null };
+    }
+
+    private static bool IsSameServer(string? a, string? b) => Normalize(a) == Normalize(b);
+
+    private static string Normalize(string? address) => address?.Trim().TrimEnd('/') ?? "";
 
     private Task SetKeyAsync(ChangeEventArgs e)
     {

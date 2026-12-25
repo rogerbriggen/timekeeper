@@ -15,7 +15,8 @@ There are two ways:
 
 The app works offline in both cases, so a slow or missing server delays only the sync. Take the VM if iPhone shortcuts must
 always work at once or if you use the app all day long; otherwise the free variant is enough. You can change later: a
-device which gets the address of another server uploads all its entries there.
+device which gets the address of another server uploads all its entries there, as soon as you have entered the key of that
+server and turned sync on again.
 
 SQLite does not work on App Service and Container Apps: their persistent storage is a network share, on which its locks are
 unreliable ("database is locked", in the worst case a damaged file). Azure Bastion, Application Gateway, Front Door,

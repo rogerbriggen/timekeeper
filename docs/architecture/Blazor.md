@@ -170,8 +170,8 @@ was read (`TryReplaceLocalAsync`), and otherwise repeats the change on the new v
 
 The time of the last change is stored as text with a fixed width, because a JavaScript number cannot hold it exactly.
 
-The API key is part of the settings and thus in the IndexedDB of the device. With the Entra sign-in, there is only a cookie which
-scripts cannot read.
+The API key is part of the settings and thus in the IndexedDB of the device. It is removed when the server
+address changes. With the Entra sign-in, there is only a cookie which scripts cannot read.
 
 ## Offline support and installation
 
