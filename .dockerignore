@@ -3,6 +3,7 @@
 **/*.db
 **/*.db-shm
 **/*.db-wal
+**/key-*.xml
 **/*.user
 **/.env
 .git

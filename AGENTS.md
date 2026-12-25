@@ -85,6 +85,7 @@ dotnet test Timekeeper.slnx -c Release --no-build
 - **New project:** add it to `Timekeeper.slnx`. If the server depends on it, also add its project file to the restore step in the `Dockerfile`.
 - **Service worker:** `dotnet run` uses an empty development version. Test offline use and updates with a published build.
 - **Packages:** the project files explain why some versions are fixed; `.github/dependabot.yml` contains the matching rules. Do not remove or raise these packages without reading both.
+- **GitHub Actions:** pin every action to the full commit SHA, with the exact version as a comment (`uses: actions/checkout@<sha> # v7.0.1`), because a tag can be moved. Dependabot updates both. For an annotated tag take the commit, not the tag object.
 - **Secrets:** API keys and connection strings belong in user secrets or environment variables, never in `appsettings*.json`, tests or logs.
 
 ## Review guidelines

@@ -85,3 +85,29 @@ A sync can store a newer version of an entry while its edit dialog is open.
 - Saving changes only what the user has changed in the dialog. Everything else is taken from the newer version, without asking.
 - Day and time of a timestamp are treated as one value. Mixing them could give a point in time which nobody has entered.
 - Between devices the later change of an entry still wins as a whole.
+
+## Extension: separate key for timestamps (2026-12-25)
+
+The API key in an iPhone Shortcut also gives access to the complete sync. Whoever gets the shortcut could read, change and delete all entries.
+
+- The server has an optional second key, `Timekeeper:StampApiKey`. It can only add timestamps with the backend call; the sync rejects it.
+- The API key keeps working for both, so that existing installations and shortcuts do not have to be changed.
+- The two keys must differ, otherwise the server does not start.
+- This is the recommended key for shortcuts. Together with the Entra sign-in, the API key can then stay empty.
+
+## Decision: API key after the sign-in with Entra ID (2026-12-25)
+
+The API key is stored in the browser, where scripts of the app can read it. The session of the sign-in is in a cookie which they cannot read.
+
+- After a successful sign-in the app removes the stored API key from the device. A failed sign-in changes nothing, and neither does a foreign link to the page which completes the sign-in.
+- To use the key again on the device, it has to be entered again. It stays valid on the server, for iPhone Shortcuts and other devices.
+- The key is not encrypted in the browser. The key for the encryption would have to be there as well, so this would hardly protect it.
+
+## Decision: change of the server address (2026-12-25)
+
+The API key and the entries must not reach another server without the user wanting it, for example after a typing error in the address.
+
+- If the server address changes, the app removes the API key, stops using the Microsoft account and turns the sync off. This also applies when the address is emptied or was empty before.
+- The user confirms the new server by setting up the access again and turning on the sync. Signing in with Microsoft does both, but only for the server of the app. While the sync is off, the settings say that it sends all entries of the device to the server.
+- The confirmation applies only to the address which the settings show. If another tab has changed it in the meantime, the app shows the new address and asks for the input again.
+- Another spelling with white space or a slash at the end is the same server.

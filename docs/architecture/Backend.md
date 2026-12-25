@@ -52,9 +52,9 @@ The routes which the app calls are in `ApiRoutes` in `Timekeeper.Core`.
 | Endpoint | Access | Purpose |
 |----------|--------|---------|
 | `POST /api/v1/sync` | API key or session | Exchange changes, up to 500 entries and 2 MB per request |
-| `POST /api/v1/stamps` | API key only | Add one timestamp; the body is optional, up to 16 KB |
+| `POST /api/v1/stamps` | API key or stamp key, no session | Add one timestamp; the body is optional, up to 16 KB |
 | `GET /api/v1/session` | anonymous | Is the Entra sign-in available, and who is signed in? |
-| `GET /api/auth/signin` | anonymous | Starts the sign-in; 404 without Entra |
+| `GET /api/auth/signin` | anonymous | Starts the sign-in; 404 without Entra. The optional GUID `attempt` is returned to the app after a successful sign-in |
 | `POST /api/auth/callback` | Entra | Receives the ID token; exists only with Entra |
 | `POST /api/auth/signout` | anonymous | Ends the session, if there is one |
 | `GET /health` | anonymous | The process is running; does not check the database |
@@ -174,10 +174,12 @@ A change of the model needs a migration for both databases, see the [README](../
 ```mermaid
 flowchart LR
     key["X-Api-Key header"] --> s1["Scheme ApiKey"]
+    key --> s3["Scheme StampApiKey"]
     cookie["Session cookie"] --> s2["Scheme Session<br/>only with Entra"]
     s1 --> p1["Policy TimekeeperApi"]
     s2 --> p1
     s1 --> p2["Policy TimekeeperApiKey"]
+    s3 --> p2
     p1 --> sync["sync"]
     p2 --> stamps["stamps"]
     sync --> user["ICurrentUser<br/>claim NameIdentifier"]
@@ -186,16 +188,18 @@ flowchart LR
 
 - The API depends only on the claim `NameIdentifier`, read through `ICurrentUser`. All rows carry that user id.
 - **API key:** maps the configured key to the configured user id. The scheme always exists, but without a configured key it accepts none.
+- **Stamp key:** an optional second key in the same header, for automations. It has its own scheme, which only the policy of the stamps
+  names. `sync` therefore rejects it, and so does every new endpoint unless its policy names the scheme. It maps to the same user id.
 - **Session:** exists only if Entra is configured. The server signs the user in with OpenID Connect and issues an `HttpOnly`,
   `SameSite=Strict` cookie for 90 days. The one allowed account is mapped to the same user id, so both ways lead to the same data. A changed
   configuration also applies to existing sessions.
 - **No token in the app:** that is safer than tokens in the browser, and their refresh would require a new sign-in every day. No client secret is
   needed, because the server calls no other API.
-- **Stamps accept only the key:** the endpoint accepts requests without a JSON body, which a foreign page could send together with a cookie.
+- **Stamps accept only the keys:** the endpoint accepts requests without a JSON body, which a foreign page could send together with a cookie.
 - **The keys which protect the cookies are files**, so that sessions survive a new container: next to the SQLite file, or in
   `KeysPath`. They are not in SQL Server, because then every start of the server would wake up a paused database.
 - **In the app:** it asks `GET /api/v1/session` what is available. `SyncSettings.UseAccount` selects the session instead of the key, and
-  `SyncAuthenticator` applies it.
+  `SyncAuthenticator` applies it. After a successful sign-in the app does not keep the key.
 - **Extension for MAUI:** the cookie works only for the app which the server itself provides. For a MAUI app add `AddJwtBearer` as another
   scheme of `TimekeeperApi`, and another `ISyncAuthenticator`.
 
