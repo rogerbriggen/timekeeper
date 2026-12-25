@@ -15,6 +15,7 @@ builder.Services.AddTimekeeperOptions();
 builder.Services.AddTimekeeperAuth(builder.Configuration);
 builder.Services.AddTimekeeperDatabase(builder.Configuration);
 builder.Services.AddTimekeeperCors();
+builder.Services.AddResponseHeaders();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<SyncService>();
 builder.Services.AddScoped<StampService>();

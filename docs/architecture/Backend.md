@@ -42,8 +42,35 @@ flowchart TB
     az --> static["files of the app,<br/>index.html for deep links"]
 ```
 
-- The response headers are `nosniff` and `no-referrer`, and `no-cache` for HTML, the manifest and the files of the service worker.
+- The [response headers](#response-headers) are set first, so that errors have them too.
 - Unknown paths under `/api` have their own endpoint. Otherwise they would be answered with `index.html`.
+
+## Response headers
+
+`ResponseHeaders` adds them to every response:
+
+| Header | Value | Reason |
+|--------|-------|--------|
+| `Content-Security-Policy` | see below | Even if foreign text got into a page as HTML, no foreign script would run, and no other site can embed the app. |
+| `Permissions-Policy` | camera, microphone, location, payment and other functions are off | The app does not use them. |
+| `Strict-Transport-Security` | one year, without subdomains and preloading | Browsers use only HTTPS from then on. It is sent only with HTTPS and never for `localhost`. |
+| `X-Content-Type-Options` | `nosniff` | Browsers do not guess the type of a file. |
+| `Referrer-Policy` | `no-referrer` | Other sites do not see the address, which can contain a date. |
+| `Cache-Control` | `no-cache` for HTML, the manifest and the files of the service worker | An installed app notices an update. |
+
+The policy forbids everything (`default-src 'none'`) and then allows only what the app needs:
+
+- **Scripts, styles, images, manifest and service worker** only as files of the server. Inline scripts, inline styles and `style` attributes
+  in the HTML are blocked. `'wasm-unsafe-eval'` allows compiling WebAssembly, but not `eval()` in JavaScript.
+- **Connections** to the server itself, to any server with HTTPS, and with HTTP only to `localhost` and `127.0.0.1`. The user can enter
+  any server for the sync, so the server which serves the app does not know its address. The policy therefore does not prevent
+  a script from sending data away; it prevents foreign scripts from running. In the environment `Development`, WebSockets to
+  `localhost` are allowed too, for hot reload.
+- **Forms** are not sent anywhere. The app handles them itself, and the Entra sign-in is a redirect.
+
+Behind a reverse proxy, `ASPNETCORE_FORWARDEDHEADERS_ENABLED` has to be on. Otherwise the server does not know that the browser uses
+HTTPS and omits `Strict-Transport-Security`. The service worker stores `index.html` together with its headers, so an installed app gets a
+changed policy only with its next update.
 
 ## Endpoints
 
@@ -216,3 +243,4 @@ The database and the Entra sign-in are chosen while the services are registered,
 - Validate entries from outside with `TimeEntryValidator`.
 - Put routes and contracts which the app uses into `Timekeeper.Core/Sync`, and new types into `CoreJsonContext`.
 - Do not use the database before the caller is authenticated.
+- Extend the `Content-Security-Policy` as little as possible if the app needs something new, and test it with a published build in the browser.

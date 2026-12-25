@@ -92,7 +92,7 @@ The backend: sync API, stamp endpoint, sign-in and database access. It also serv
 |--------|---------|
 | `Auth` | API key, Entra sign-in, session endpoints, `ICurrentUser`. |
 | `Data` | EF Core contexts, entities, migrations and the single write path `UserDataWriter`. |
-| `Hosting` | CORS and response headers. |
+| `Hosting` | CORS and response headers, including the security headers. |
 | `Options` | `TimekeeperOptions` and its validation when the server starts. |
 | `Stamps` | Endpoint and service for a single timestamp. |
 | `Sync` | Endpoint, validation and service for the sync. |

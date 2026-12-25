@@ -47,6 +47,8 @@ $env:TIMEKEEPER_HOST = "time.example.com"
 docker compose -f compose.yaml -f compose.https.yaml up -d --build
 ```
 
+A browser which has opened the app with HTTPS once uses only HTTPS for this host name from then on, for one year and on all ports.
+
 [docs/Azure.md](docs/Azure.md) describes how to run it securely in Azure, for about CHF 13 per month on a small VM
 or for free with some limits.
 
@@ -121,6 +123,10 @@ dotnet publish src/Timekeeper.Web -c Release -o publish
 ```
 
 Serve `publish/wwwroot` at the root of a domain, and answer unknown paths with `index.html`.
+
+The security headers come from the Timekeeper server, so another web server has to set them itself. Take over the values of
+[ResponseHeaders.cs](src/Timekeeper.Server/Hosting/ResponseHeaders.cs), above all `Content-Security-Policy`;
+[Backend structure](docs/architecture/Backend.md#response-headers) explains them.
 
 ## Install as an app
 
