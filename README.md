@@ -148,7 +148,7 @@ backend directly; the app receives the timestamp with the next sync:
 1. Add the action *Get Contents of URL* with `https://<your server>/api/v1/stamps`.
 2. Set the method to `POST`.
 3. Add the header `X-Api-Key` with your key.
-4. Optionally add a JSON body: `{ "time": "2026-12-24T08:15:00+01:00", "note": "Office" }`. Both are optional; the time needs a UTC offset.
+4. Optionally add a JSON body: `{ "time": "2026-12-24T08:15:00+01:00", "note": "Office" }`. Both are optional; the time needs a UTC offset and a year from 1900 to 2200.
    With `"inactive": true` the timestamp is inactive.
 
 The shortcut can be started from the Home Screen, with Siri, or by an automation, for example when you arrive at work.

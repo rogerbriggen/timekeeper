@@ -33,6 +33,6 @@ public sealed class StampService(UserDataWriter writer, TimeProvider clock, IOpt
             entry = entry with { Date = DateOnly.FromDateTime(timestamp.DateTime), Timestamp = timestamp };
         }
 
-        return TimeEntryValidator.IsValid(entry) ? entry : throw new ArgumentException("The entry is invalid.");
+        return TimeEntryValidator.IsValid(entry) && DateLimits.Contains(entry.Date) ? entry : throw new ArgumentException("The entry is invalid.");
     }
 }

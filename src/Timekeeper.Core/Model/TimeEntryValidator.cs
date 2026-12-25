@@ -2,13 +2,14 @@ namespace Timekeeper.Core.Model;
 
 public static class TimeEntryValidator
 {
-    // A value near the end of the calendar would win every conflict and overflow with the next edit.
-    private const int MaxYear = 2200;
-
-    /// <summary>Consistency check for entries from an untrusted source.</summary>
+    /// <summary>
+    /// Consistency check for entries from an untrusted source. It does not check <see cref="DateLimits"/>: entries outside
+    /// were accepted once, and a single one must not make a device reject every response, or the server every request.
+    /// </summary>
     public static bool IsValid(TimeEntry e)
     {
-        if (e is null || e.Id == Guid.Empty || e.ModifiedAt.Offset != TimeSpan.Zero || e.ModifiedAt.Year > MaxYear || e.Note?.Length > TimeEntry.MaxNoteLength)
+        // A change near the end of the calendar would win every conflict and overflow with the next edit.
+        if (e is null || e.Id == Guid.Empty || e.ModifiedAt.Offset != TimeSpan.Zero || e.ModifiedAt.Year > DateLimits.MaxYear || e.Note?.Length > TimeEntry.MaxNoteLength)
         {
             return false;
         }

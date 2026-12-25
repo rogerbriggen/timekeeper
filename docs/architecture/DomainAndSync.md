@@ -56,6 +56,8 @@ they are needed, by `WorkCalculator`.
   Activating or editing it makes it a normal timestamp.
 - Worked time = sum of slices + sum of durations (which may be negative).
 - A period's target only includes days that are due. Not due are future days without entries, and days before the first entry ever recorded.
+- Only days of the years 1900 to 2200 can be recorded and opened. `DateLimits` defines this once for the app, the stamp endpoint and
+  the sync on the server.
 - "Now" and the local time zone always come from an injected `TimeProvider`.
 
 An example with 8 hours as target:
@@ -113,6 +115,7 @@ Undoing a deletion leads back to the state before it.
 - Each user's data set has a random id. If the client's id differs (other server, other user, new database) or its cursor is higher than
   the last revision (restored database), the server answers `ResetRequired`; the client marks everything dirty and starts from cursor 0.
 - A restored database is noticed with certainty only if it gets a new id, see the [README](../../README.md#backup-and-restore).
+- A change whose date is outside `DateLimits` never wins, see [below](#dates-outside-the-limits).
 - Settings are not synced.
 
 ### Who knows what
@@ -130,8 +133,12 @@ Undoing a deletion leads back to the state before it.
 ```mermaid
 flowchart TB
     push["Entry from the device"] --> exists{"Known on<br/>the server?"}
-    exists -- no --> accept["Store it with<br/>the next revision"]
-    exists -- yes --> newer{"ModifiedAt newer than<br/>on the server?"}
+    exists -- no --> limits1{"Date within the limits<br/>or deleted?"}
+    limits1 -- yes --> accept["Store it with<br/>the next revision"]
+    limits1 -- no --> ignore["Ignore it"]
+    exists -- yes --> limits2{"Date within the limits<br/>or deleted?"}
+    limits2 -- no --> same
+    limits2 -- yes --> newer{"ModifiedAt newer than<br/>on the server?"}
     newer -- yes --> accept
     newer -- no --> same{"Same content?"}
     same -- yes --> nothing["Nothing to do"]
@@ -140,6 +147,18 @@ flowchart TB
 
 On the device, a received entry replaces the local one unless that one is dirty and newer. An entry which the user changes while its older
 version is being sent therefore stays dirty and is sent with the next request.
+
+### Dates outside the limits
+
+Servers and devices can still have entries from before the limits. One of them must not stop the sync, therefore:
+
+- The server ignores such a change instead of rejecting the request with 400. Otherwise the device would send it again and again, and
+  nothing after it would arrive. The server only logs how many changes it ignored.
+- If the server knows the entry, it sends its version back, as after a lost conflict. If it does not, the entry stays only on the device
+  and is not sent again until the next reset.
+- A correction to a date within the limits and a deletion are accepted.
+- Entries which the server already has are still delivered. `TimeEntryValidator` does not check the limits, because the app also uses it to
+  check the responses.
 
 ### Example: two devices change the same entry
 

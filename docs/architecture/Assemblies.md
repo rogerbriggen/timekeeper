@@ -41,7 +41,7 @@ The domain. It has no UI, no browser, no database and no NuGet package, so it ru
 
 | Folder | Content | Important types |
 |--------|---------|-----------------|
-| `Model` | Entries and settings, and the only place which creates or changes entries. | `TimeEntry`, `EntryFactory`, `TimeEntryValidator`, `AppSettings`, `WorkSettings` |
+| `Model` | Entries and settings, and the only place which creates or changes entries. | `TimeEntry`, `EntryFactory`, `TimeEntryValidator`, `DateLimits`, `AppSettings`, `WorkSettings` |
 | `Calculation` | Pairs timestamps and sums up days and periods. | `WorkCalculator`, `DaySummary`, `PeriodSummary`, `Periods`, `DurationFormat` |
 | `Storage` | Interfaces of the local store; each host implements them. | `IEntryStore`, `ISettingsStore`, `SyncState` |
 | `Sync` | Client side of the sync, and the contract which app and server share. | `SyncClient`, `ISyncAuthenticator`, `ApiRoutes`, `SyncRequest`, `SyncResponse`, `CoreJsonContext` |
