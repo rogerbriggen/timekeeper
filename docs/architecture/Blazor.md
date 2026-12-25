@@ -122,10 +122,10 @@ flowchart LR
 | Service | Task |
 |---------|------|
 | `EntryService` | All reading and changing of entries. Loads a period including its calculation, stores changes and requests a sync. |
-| `SettingsService` | Loads the settings once, saves changes one after the other. |
+| `SettingsService` | Keeps the settings of this tab, saves changes one after the other, and reads them again before each sync. |
 | `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
-| `AccountService` | Entra sign-in and sign-out, asks the server for the session. |
-| `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. |
+| `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in. |
+| `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. Reports whether the user has cancelled. |
 | `ToastService` | The current message; it disappears after 8 seconds. |
 
 Next to them there are helpers without state: `Format`, `LanguageResolver` and `AddRequest`.
@@ -141,6 +141,7 @@ flowchart LR
     e3["IPlatform.Resumed<br/>app visible or online again"] --> live
     e4["Timer<br/>every 15 seconds"] --> live
     e5["New route parameters"] --> live
+    e6["SettingsService.Changed<br/>settings changed, also in another tab"] --> live
     live["LiveComponent"] --> fetch["FetchAsync() of the page"]
     fetch --> latest{"still the<br/>latest load?"}
     latest -- yes --> render["show the data"]
@@ -152,6 +153,15 @@ so that an older load which finishes late cannot overwrite a newer one.
 
 A change of an existing entry can meet a running sync. `EntryService` therefore stores it only if the entry is still the version which
 was read (`TryReplaceLocalAsync`), and otherwise repeats the change on the new version.
+
+## Several tabs
+
+All tabs of a browser share the storage, but each one has its own services. `SyncService` therefore reads the settings again before each
+sync (`SettingsService.ReloadAsync`), so that a tab does not go on using a server, a key or an account which was changed in another one.
+If something differs, `SettingsService.Changed` lets `SettingsPage` and the pages with times show it.
+
+A tab learns of such a change only with its next sync, because the tabs do not notify each other. A sync which is already running
+finishes with the settings it has started with.
 
 ## Storage in the browser
 
@@ -170,8 +180,13 @@ was read (`TryReplaceLocalAsync`), and otherwise repeats the change on the new v
 
 The time of the last change is stored as text with a fixed width, because a JavaScript number cannot hold it exactly.
 
-The API key is part of the settings and thus in the IndexedDB of the device. With the Entra sign-in, there is only a cookie which
-scripts cannot read.
+The API key is part of the settings and thus in the IndexedDB of the device, where scripts of the app can read it. It is not encrypted,
+because the key for that would have to be in the browser as well. With the Entra sign-in, there is only a cookie which scripts cannot
+read: `AccountService` removes the API key as soon as the sign-in has succeeded. It is also removed when the server
+address changes or when the field in the settings is emptied.
+
+The backend returns from the sign-in to `/settings?signin=ok`, but a foreign link can lead there too. `AccountService` therefore stores a
+random id in `SyncSettings.SignInAttempt` before the app leaves, and accepts the result only with this id and only once.
 
 ## Offline support and installation
 
@@ -186,11 +201,14 @@ scripts cannot read.
 - The texts are in `Resources/Texts.resx` and `Texts.de.resx`, and components read them with `IStringLocalizer<Texts>`.
 - `LanguageResolver` takes the language from the settings or from the browser. The region of the device is kept, for example `de-CH`
   for the date format.
-- A change of the language reloads the app, because the culture is set only once at the start.
+- A change of the language reloads the app, because the culture is set only once at the start. Other open tabs keep their language, and
+  show it in the settings, until they are loaded again.
 
 ## Errors
 
 - A failed save or export is shown at the place where it happened.
+- An export which the user cancels in the share sheet of an installed iOS app shows neither success nor an error. A download cannot report
+  that it was cancelled.
 - A failed sync is only shown as a status in the settings. The exception is an ended session, for which the layout shows a banner.
 - Everything unexpected ends in the error bar of `index.html`, which offers to reload.
 

@@ -109,6 +109,8 @@
   <data name="Save" xml:space="preserve"><value>Speichern</value></data>
   <data name="SavedAutomatically" xml:space="preserve"><value>Änderungen werden automatisch gespeichert.</value></data>
   <data name="SavedOnDay" xml:space="preserve"><value>Gespeichert am {0}.</value></data>
+  <data name="ServerChanged" xml:space="preserve"><value>Der Server wurde geändert. Die Synchronisation wurde ausgeschaltet und der bisherige Zugang entfernt. Richte den Zugang zu diesem Server ein und schalte die Synchronisation dann wieder ein.</value></data>
+  <data name="ServerChangedElsewhere" xml:space="preserve"><value>Die Serveradresse wurde in einem anderen Fenster geändert. Bitte prüfe sie und wiederhole deine Eingabe.</value></data>
   <data name="ServerUrl" xml:space="preserve"><value>Serveradresse</value></data>
   <data name="ServerUrlSameOrigin" xml:space="preserve"><value>leer = Server dieser App</value></data>
   <data name="Shortcut1" xml:space="preserve"><value>Aktiviere oben die Synchronisation und gib den API-Schlüssel ein.</value></data>
@@ -149,6 +151,7 @@
   <data name="SyncNow" xml:space="preserve"><value>Jetzt synchronisieren</value></data>
   <data name="SyncOffline" xml:space="preserve"><value>Der Server ist nicht erreichbar.</value></data>
   <data name="SyncRunning" xml:space="preserve"><value>Synchronisiert …</value></data>
+  <data name="SyncSendsAll" xml:space="preserve"><value>Nach dem Einschalten werden alle Einträge dieses Geräts an den Server unten gesendet.</value></data>
   <data name="SyncServerError" xml:space="preserve"><value>Der Server meldet einen Fehler.</value></data>
   <data name="SyncSuccess" xml:space="preserve"><value>Synchronisiert.</value></data>
   <data name="SyncUnauthorized" xml:space="preserve"><value>Der Server hat den API-Schlüssel abgelehnt.</value></data>

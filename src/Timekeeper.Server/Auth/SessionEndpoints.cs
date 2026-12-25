@@ -39,8 +39,11 @@ public static class SessionEndpoints
 
         try
         {
-            await http.ChallengeAsync(
-                EntraSignIn.EntraScheme, new AuthenticationProperties { RedirectUri = EntraSignIn.SucceededUrl });
+            // Without an attempt the request comes from an app which is older than this parameter.
+            var returnUrl = Guid.TryParse(http.Request.Query[ApiRoutes.SignInAttempt], out var attempt)
+                ? $"{EntraSignIn.SucceededUrl}&{ApiRoutes.SignInAttempt}={attempt}"
+                : EntraSignIn.SucceededUrl;
+            await http.ChallengeAsync(EntraSignIn.EntraScheme, new AuthenticationProperties { RedirectUri = returnUrl });
         }
         catch (InvalidOperationException e)
         {

@@ -17,7 +17,8 @@ public interface IPlatform
 
     Task ApplyUpdateAsync();
 
-    Task SaveFileAsync(string fileName, string contentType, byte[] content);
+    /// <summary>Saves or shares a file. False if the user has cancelled, as far as the host can tell.</summary>
+    Task<bool> SaveFileAsync(string fileName, string contentType, byte[] content);
 
     Task CopyTextAsync(string text);
 
