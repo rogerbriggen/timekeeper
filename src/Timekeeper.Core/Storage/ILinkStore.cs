@@ -5,8 +5,9 @@ public interface ILinkStore
 {
     /// <summary>
     /// Counts one more timestamp and returns true, or returns false if there are already <paramref name="max"/> within the
-    /// <paramref name="window"/> before <paramref name="now"/>. Atomic, so that two tabs cannot both use the last one.
-    /// A stored time after <paramref name="now"/> comes from before the clock was set back; it is treated as now.
+    /// last <paramref name="window"/>. Atomic, so that two tabs cannot both use the last one. The store also reads the clock
+    /// in this step: with an earlier time, a tab which was suspended could date back what others have counted since.
+    /// A stored time in the future is therefore from before the clock was set back; it is treated as now.
     /// </summary>
-    Task<bool> TryCountAsync(DateTimeOffset now, TimeSpan window, int max, CancellationToken ct = default);
+    Task<bool> TryCountAsync(TimeSpan window, int max, CancellationToken ct = default);
 }

@@ -255,7 +255,7 @@ public sealed class LinkLimitTests : AppContextBase
 }
 
 /// <summary>The same rules as countLink in store.js.</summary>
-internal sealed class FakeLinkStore : ILinkStore
+internal sealed class FakeLinkStore(TimeProvider time) : ILinkStore
 {
     public List<DateTimeOffset> Times { get; } = [];
 
@@ -264,7 +264,7 @@ internal sealed class FakeLinkStore : ILinkStore
     /// <summary>Lets a test answer later.</summary>
     public TaskCompletionSource<bool>? Result { get; set; }
 
-    public Task<bool> TryCountAsync(DateTimeOffset now, TimeSpan window, int max, CancellationToken ct = default)
+    public Task<bool> TryCountAsync(TimeSpan window, int max, CancellationToken ct = default)
     {
         if (Fails)
         {
@@ -276,6 +276,7 @@ internal sealed class FakeLinkStore : ILinkStore
             return result.Task;
         }
 
+        var now = time.GetUtcNow();
         List<DateTimeOffset> recent = [.. Times.Select(t => t < now ? t : now).Where(t => t > now - window)];
         var isAllowed = recent.Count < max;
         Times.Clear();

@@ -7,7 +7,7 @@ namespace Timekeeper.UI.Services;
 /// Limits how many timestamps links add without asking. The app cannot tell a foreign link from one of the user, so this
 /// limits what a foreign one can do.
 /// </summary>
-public sealed class LinkLimiter(ILinkStore store, TimeProvider time, ILogger<LinkLimiter> logger)
+public sealed class LinkLimiter(ILinkStore store, ILogger<LinkLimiter> logger)
 {
     public const int Max = 2;
 
@@ -18,7 +18,7 @@ public sealed class LinkLimiter(ILinkStore store, TimeProvider time, ILogger<Lin
     {
         try
         {
-            return await store.TryCountAsync(time.GetUtcNow(), Window, Max);
+            return await store.TryCountAsync(Window, Max);
         }
         catch (Exception e)
         {

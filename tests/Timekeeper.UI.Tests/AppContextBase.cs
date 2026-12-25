@@ -16,7 +16,7 @@ public abstract class AppContextBase : BunitContext
 
     private protected FakeStore Store { get; } = new();
 
-    private protected FakeLinkStore Links { get; } = new();
+    private protected FakeLinkStore Links { get; }
 
     private protected FakePlatform Platform { get; } = new();
 
@@ -28,6 +28,7 @@ public abstract class AppContextBase : BunitContext
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-CH");
         Time.SetLocalTimeZone(TimeZoneInfo.Utc);
+        Links = new FakeLinkStore(Time);
 
         Services.AddLogging();
         Services.AddSingleton<TimeProvider>(Time);
