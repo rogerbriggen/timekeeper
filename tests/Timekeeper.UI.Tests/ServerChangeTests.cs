@@ -148,6 +148,25 @@ public sealed class ServerChangeTests : AppContextBase
     }
 
     [Theory]
+    [InlineData("input[name=server]", "https://third.example")]
+    [InlineData("input[name=api-key]", "other-key")]
+    public async Task An_address_entered_while_an_earlier_input_is_saved_stays(string input, string value)
+    {
+        var page = Open(Server);
+        Store.Settings = Store.Settings with { Sync = new SyncSettings { ServerUrl = "https://other.example" } };
+        Store.SlowSettings = true;
+
+        var earlier = page.Find(input).ChangeAsync(value);
+        var invalid = page.Find("input[name=server]").ChangeAsync("other.example");
+        await Task.WhenAll(earlier, invalid);
+        await page.Find("input[name=sync-enabled]").ChangeAsync(true);
+
+        Assert.Equal("other.example", page.Find("input[name=server]").GetAttribute("value"));
+        Assert.NotEmpty(page.FindAll("[role=alert]"));
+        Assert.True(Store.Settings.Sync is { Enabled: false, ApiKey: null });
+    }
+
+    [Theory]
     [InlineData(Server, "other.example")]
     [InlineData(null, "/")]
     public void Access_is_not_accepted_next_to_an_invalid_address(string? before, string invalid)

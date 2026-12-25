@@ -158,6 +158,7 @@
     private bool _accessRemoved;
     private bool _changedElsewhere;
     private int _inputVersion;
+    private int _serverEdit;
     private bool? _copied;
     private SessionInfo? _session;
     private string? _accountError;
@@ -265,6 +266,7 @@
 
     private async Task SetServerAsync(ChangeEventArgs e)
     {
+        _serverEdit++;
         _server = (e.Value as string)?.Trim();
         _serverError = !string.IsNullOrEmpty(_server)
             && !(Uri.TryCreate(_server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
@@ -273,10 +275,6 @@
         {
             var server = string.IsNullOrEmpty(_server) ? null : _server;
             await SaveSyncAsync(s => ChangeServer(s, server));
-
-            // Another input can have replaced it in the meantime.
-            ShowStoredServer();
-            _changedElsewhere = false;
         }
     }
 
@@ -309,32 +307,26 @@
     // because the input is invalid.
     private async Task GrantAccessAsync(Func<SyncSettings, SyncSettings> change)
     {
+        // Read before waiting, because other inputs can change the address before this one is processed.
+        var (shown, edit) = (_server, _serverEdit);
         var isShown = false;
         if (!_serverError)
         {
-            // Read before waiting: an earlier input can replace the address before this one is processed.
-            var shown = _server;
             await SaveSyncAsync(s => (isShown = IsSameServer(s.ServerUrl, shown)) ? change(s) : s);
-            _changedElsewhere = !isShown;
+
+            // An address which the user has entered in the meantime stays.
+            if (edit == _serverEdit)
+            {
+                _changedElsewhere = !isShown;
+                _server = isShown ? shown : _settings!.Sync.ServerUrl;
+            }
         }
 
-        if (isShown)
+        if (!isShown)
         {
-            return;
+            // The settings are unchanged, so only new elements discard what the user has entered.
+            _inputVersion++;
         }
-
-        // The settings are unchanged, so only new elements discard what the user has entered.
-        _inputVersion++;
-        if (_changedElsewhere)
-        {
-            ShowStoredServer();
-        }
-    }
-
-    private void ShowStoredServer()
-    {
-        _server = _settings!.Sync.ServerUrl;
-        _serverError = false;
     }
 
     private async Task SaveSyncAsync(Func<SyncSettings, SyncSettings> change)
