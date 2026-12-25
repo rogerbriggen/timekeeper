@@ -125,7 +125,7 @@ The API key is stored in the browser, where scripts of the app can read it. The 
 After signing out, nobody expects that the app still exchanges data with the server.
 
 - Signing out ends the session and turns the sync off on this device. An API key which is still stored there is removed.
-- A sign-in which was started before and is completed with Microsoft only afterwards does not turn the sync on again. It creates a new session, because the user has signed in once more.
+- A sign-in which was started before and is completed with Microsoft only afterwards does not turn the sync on again. It creates a new session, because the user has signed in once more. As long as a session exists, the settings show it and offer to sign out, also if the sync does not use it. In that case signing out ends only the session.
 - The entries stay on the device, and the app says so.
 - The API key is offered as another way. It is used only after the user has entered it and turned on the sync again.
 - Other open tabs follow with their next sync. What was set up in another tab since the sign-out there stays unchanged.

@@ -167,6 +167,7 @@ If the server address differs, `SettingsPage` also discards a key which is just 
 
 `SettingsPage` shows the result of a sign-out only in reaction to `SettingsService.Changed`, so that it looks the same in every tab.
 It reports that the user is signed out only if the backend confirms it, because the settings alone do not prove it.
+The button to sign out is there as long as a session exists, also if the sync does not use it, for example after a change of the server.
 
 A tab learns of such a change only with its next sync, because the tabs do not notify each other. A sync which is already running
 finishes with the settings it has started with.

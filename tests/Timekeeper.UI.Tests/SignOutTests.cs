@@ -112,6 +112,42 @@ public sealed class SignOutTests : AppContextBase
     }
 
     [Fact]
+    public async Task An_earlier_answer_about_the_session_does_not_confirm_a_sign_out()
+    {
+        var page = Open(Account);
+        page.WaitForElement(".sign-out");
+        Backend.Session = new SessionInfo(true, false, null);
+        await Get<SettingsService>().UpdateAsync(s => s with { Sync = s.Sync with { UseAccount = false } });
+        await Get<SettingsService>().UpdateAsync(s => s with { Sync = Account });
+        page.WaitForElement(".sign-in");
+
+        // The new answer never arrives.
+        Backend.SessionDelay = new TaskCompletionSource().Task;
+        Store.Settings = Store.Settings with { Sync = new SyncSettings() };
+        await Get<SettingsService>().ReloadAsync();
+
+        page.WaitForElement("input[name=api-key]");
+        Assert.Empty(page.FindAll(".signed-out"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_session_which_the_sync_does_not_use_can_be_ended(bool withKey)
+    {
+        var before = withKey ? new SyncSettings { Enabled = true, ServerUrl = "https://sync.example", ApiKey = "other-key" } : new SyncSettings();
+        var page = Open(before);
+        page.WaitForAssertion(() => Assert.Contains("Test User", page.Find(".account").TextContent));
+
+        page.Find(".sign-out").Click();
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".sign-out, .account")));
+        Assert.False(Backend.Session.IsSignedIn);
+        Assert.Equal(before, Store.Settings.Sync);
+        Assert.Equal(withKey ? 0 : 1, page.FindAll(".signed-out").Count);
+    }
+
+    [Fact]
     public void A_late_sign_out_keeps_what_was_set_up_in_another_tab_since_then()
     {
         var page = Open(Account);

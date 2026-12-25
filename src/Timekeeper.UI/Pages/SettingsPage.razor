@@ -79,11 +79,15 @@
         {
             <p class="server-changed" role="status">@L["ServerChanged"]</p>
         }
-        @if (settings.Sync.UseAccount)
+        @if (_session is { IsSignedIn: true, Name: { Length: > 0 } name })
         {
-            <p class="account">@(_session is { IsSignedIn: true, Name: { Length: > 0 } name } ? L["SignedInAs", name] : L["AccountUsed"])</p>
+            <p class="account">@L["SignedInAs", name]</p>
         }
-        else
+        else if (settings.Sync.UseAccount)
+        {
+            <p class="account">@L["AccountUsed"]</p>
+        }
+        @if (!settings.Sync.UseAccount)
         {
             @if (_signedOut && _session is { IsSignedIn: false } && settings.Sync is { Enabled: false, ApiKey: null })
             {
@@ -98,14 +102,14 @@
         {
             <p class="error" role="alert">@L[accountError]</p>
         }
-        @if (CanSignIn || settings.Sync.UseAccount)
+        @if (CanSignIn || CanSignOut)
         {
             <div class="actions">
                 @if (CanSignIn)
                 {
                     <button type="button" class="button sign-in" @onclick="SignInAsync">@L["SignInMicrosoft"]</button>
                 }
-                @if (settings.Sync.UseAccount)
+                @if (CanSignOut)
                 {
                     <button type="button" class="button sign-out" @onclick="SignOutAsync">@L["SignOut"]</button>
                 }
@@ -178,6 +182,9 @@
         && string.IsNullOrWhiteSpace(_settings?.Sync.ServerUrl)
         && !(session.IsSignedIn && _settings is { Sync.UseAccount: true });
 
+    // A session can exist although the sync does not use it, for example after a change of the server. It must be possible to end it.
+    private bool CanSignOut => _settings is { Sync.UseAccount: true } || _session is { IsSignedIn: true };
+
     private string AddLink => Platform.AppUrl + "add";
 
     private string StampUrl =>
@@ -245,8 +252,16 @@
         _accountError = null;
         try
         {
-            // ShowSettings shows the result, also for a sign-out in another tab.
+            var load = _sessionLoad;
             await Account.SignOutAsync();
+            _signedOut = true;
+
+            // ShowSettings has already asked for the session if the sync has used it.
+            if (load == _sessionLoad)
+            {
+                await LoadSessionAsync();
+            }
+
             Sync.RequestSync();
         }
         catch (Exception)
@@ -418,6 +433,7 @@
             // The settings alone do not prove a sign-out, therefore the message waits until the backend confirms it.
             _signedOut = shown.Sync.UseAccount && IsSameServer(shown.Sync.ServerUrl, _settings.Sync.ServerUrl);
             _accountError = null;
+            _session = null;
         }
 
         StateHasChanged();
