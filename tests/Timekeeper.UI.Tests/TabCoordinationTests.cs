@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -167,6 +168,21 @@ public sealed class TabCoordinationTests : AppContextBase
         Assert.Equal(504, Store.Settings.Work.WorkdayMinutes);
         Assert.Same(Store.Settings, updated);
         Assert.Same(Store.Settings, await service.GetAsync());
+    }
+
+    [Fact]
+    public void A_workday_which_is_selected_in_two_tabs_at_the_same_moment_stays_selected()
+    {
+        var page = Render<SettingsPage>();
+        SaveInAnotherTabBeforeTheNextOne(s => s with
+        {
+            Work = s.Work with { Workdays = [.. s.Work.Workdays, DayOfWeek.Saturday, DayOfWeek.Sunday] },
+        });
+
+        var saturday = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(DayOfWeek.Saturday);
+        page.Find($"button[aria-label='{saturday}']").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(7, Store.Settings.Work.Workdays.Count));
     }
 
     [Fact]

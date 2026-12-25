@@ -13,6 +13,7 @@ flowchart TB
         pages["Pages and components"]
         services["Application services<br/>EntryService, SyncService, SettingsService,<br/>ExportService, AccountService, ToastService"]
         iplatform["IPlatform"]
+        isynclock["ISyncLock"]
     end
     subgraph core["Timekeeper.Core"]
         domain["EntryFactory, WorkCalculator,<br/>exporters, SyncClient"]
@@ -21,7 +22,8 @@ flowchart TB
     subgraph web["Timekeeper.Web"]
         idb["IndexedDbStore"]
         webplatform["WebPlatform"]
-        js["store.js, platform.js, update.js"]
+        websynclock["WebSyncLock"]
+        js["store.js, platform.js, update.js,<br/>sync-lock.js"]
     end
 
     pages --> services
@@ -29,11 +31,14 @@ flowchart TB
     services --> domain
     services --> istores
     services --> iplatform
+    services --> isynclock
     domain --> istores
     idb -. implements .-> istores
     webplatform -. implements .-> iplatform
+    websynclock -. implements .-> isynclock
     idb --> js
     webplatform --> js
+    websynclock --> js
 ```
 
 Pages never access a store. They read and change entries only through `EntryService`.
@@ -173,7 +178,7 @@ not changed since, see [Several tabs of a device](DomainAndSync.md#several-tabs-
 
 **Settings:** `ISettingsStore.UpdateAsync` stores a change only if the settings are still the ones which it has read, and otherwise repeats
 it on the newer ones. So two tabs which save at the same moment do not undo each other. The function with the change can run several times;
-variables which it sets have to be set in each run.
+variables which it sets have to be set in each run, and it sets the value which the user has chosen instead of inverting the stored one.
 
 After it got the lock, `SyncService` reads the settings again (`SettingsService.ReloadAsync`), so that a tab does not go on using a server, a key or an account which was changed in another one.
 If something differs, `SettingsService.Changed` lets `SettingsPage` and the pages with times show it.
