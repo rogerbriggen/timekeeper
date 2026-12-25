@@ -91,6 +91,25 @@ public sealed class TabCoordinationTests : AppContextBase
     }
 
     [Fact]
+    public async Task Nothing_goes_to_a_server_which_another_tab_has_just_replaced()
+    {
+        using var backend = new InterruptedBackend(Backend, _ => Task.CompletedTask);
+        using var http = new HttpClient(backend) { BaseAddress = new Uri("https://time.example/") };
+        Services.AddSingleton(http);
+        EnableSync();
+        await Seed(8);
+        Store.BeforeDirtyRead = () => Store.Settings = Store.Settings with
+        {
+            Sync = new SyncSettings { Enabled = true, ServerUrl = "https://sync.example", ApiKey = "other-key" },
+        };
+
+        await Get<SyncService>().SyncNowAsync();
+
+        Assert.Equal(("sync.example", "other-key"), Assert.Single(backend.Requests));
+        Assert.Equal(SyncStatus.Success, Get<SyncService>().LastResult!.Status);
+    }
+
+    [Fact]
     public async Task A_run_which_never_gets_its_turn_ends()
     {
         TimeEntry? received = null;

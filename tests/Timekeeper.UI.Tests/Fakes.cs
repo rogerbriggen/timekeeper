@@ -22,6 +22,9 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
     /// <summary>Lets a test change the store between reading and writing an entry.</summary>
     public Action? BeforeReplace { get; set; }
 
+    /// <summary>Lets a test change the settings like another tab, just before the dirty entries are read.</summary>
+    public Action? BeforeDirtyRead { get; set; }
+
     /// <summary>Lets a test change the settings like another tab, after a change was calculated and before it is stored.</summary>
     public Action? BeforeSettingsSaved { get; set; }
 
@@ -59,10 +62,13 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
         return Task.FromResult(true);
     }
 
-    public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default) =>
-        Fails
+    public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default)
+    {
+        BeforeDirtyRead?.Invoke();
+        return Fails
             ? throw new InvalidOperationException("The storage is broken.")
             : Task.FromResult<IReadOnlyList<TimeEntry>>([.. _entries.Values.Where(s => s.IsDirty).Select(s => s.Entry).Take(max)]);
+    }
 
     public Task<bool> ApplySyncAsync(
         IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState? expected, SyncState state, CancellationToken ct = default)
@@ -179,12 +185,13 @@ internal sealed class FakeSyncLock : ISyncLock
 
     public async Task<IAsyncDisposable> AcquireAsync(CancellationToken ct = default)
     {
-        if (IsHeld)
+        // In one step, because two callers which first look and then wait could both find it free.
+        if (!await _gate.WaitAsync(TimeSpan.Zero, ct))
         {
             _blocked.TrySetResult();
+            await _gate.WaitAsync(ct);
         }
 
-        await _gate.WaitAsync(ct);
         return new Held(_gate);
     }
 

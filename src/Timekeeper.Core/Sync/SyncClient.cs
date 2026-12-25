@@ -14,8 +14,8 @@ public enum SyncStatus
     Unauthorized,
 
     /// <summary>
-    /// Another tab has synced the same store during the run. The local changes stay dirty. The caller has to read the settings again
-    /// before the next run, because the other tab may use another server.
+    /// The settings have changed or another tab has synced the same store during the run. The local changes stay dirty. The caller has to
+    /// read the settings again before the next run, because the entries may belong to another server now.
     /// </summary>
     Busy,
     ServerError,
@@ -34,9 +34,16 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    public async Task<SyncResult> SyncAsync(SyncSettings settings, CancellationToken ct = default)
+    /// <summary>Synchronizes with settings which nobody changes during the run.</summary>
+    public Task<SyncResult> SyncAsync(SyncSettings settings, CancellationToken ct = default) =>
+        SyncAsync(settings, () => Task.FromResult(settings), ct);
+
+    /// <param name="settings">The settings to use for the whole run.</param>
+    /// <param name="reload">Reads the stored settings again. The run ends before the next request if they have changed.</param>
+    public async Task<SyncResult> SyncAsync(SyncSettings settings, Func<Task<SyncSettings>> reload, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(reload);
         if (!settings.Enabled || !auth.IsConfigured(settings) || Endpoint(settings) is not { } endpoint)
         {
             return new SyncResult(SyncStatus.NotConfigured, 0, 0);
@@ -45,7 +52,7 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         await _gate.WaitAsync(ct);
         try
         {
-            return await RunAsync(endpoint, settings, ct);
+            return await RunAsync(endpoint, settings, reload, ct);
         }
         finally
         {
@@ -53,7 +60,8 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         }
     }
 
-    private async Task<SyncResult> RunAsync(Uri endpoint, SyncSettings settings, CancellationToken ct)
+    private async Task<SyncResult> RunAsync(
+        Uri endpoint, SyncSettings settings, Func<Task<SyncSettings>> reload, CancellationToken ct)
     {
         var pushed = 0;
         var received = 0;
@@ -68,13 +76,14 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         {
             ct.ThrowIfCancellationRequested();
 
-            // What is stored now can belong to another server, which these settings do not know.
-            if (i > 0 && await store.GetSyncStateAsync(ct) != state)
+            var dirty = await store.GetDirtyAsync(SyncLimits.PageSize, ct);
+
+            // Only after reading the entries: if the settings are still the same now, the entries were not meant for another server.
+            if (await store.GetSyncStateAsync(ct) != state || await reload() != settings)
             {
                 return Result(SyncStatus.Busy);
             }
 
-            var dirty = await store.GetDirtyAsync(SyncLimits.PageSize, ct);
             var cursor = state?.Cursor ?? 0;
             var keys = dirty.Select(e => (e.Id, e.ModifiedAt)).ToList();
 

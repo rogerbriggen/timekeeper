@@ -13,6 +13,9 @@ internal sealed class InMemoryEntryStore : IEntryStore
     /// <summary>Lets a test change the store like another tab, between two requests of a run.</summary>
     public Action? AfterApply { get; set; }
 
+    /// <summary>Lets a test change the store like another tab, just before the dirty entries are read.</summary>
+    public Action? BeforeDirtyRead { get; set; }
+
     public Task<IReadOnlyList<TimeEntry>> GetRangeAsync(DateOnly from, DateOnly to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<TimeEntry>>(
             [.. _entries.Values.Select(s => s.Entry).Where(e => e.Date >= from && e.Date <= to)]);
@@ -40,9 +43,12 @@ internal sealed class InMemoryEntryStore : IEntryStore
         return Task.FromResult(true);
     }
 
-    public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<TimeEntry>>(
+    public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default)
+    {
+        BeforeDirtyRead?.Invoke();
+        return Task.FromResult<IReadOnlyList<TimeEntry>>(
             [.. _entries.Values.Where(s => s.IsDirty).Select(s => s.Entry).OrderBy(e => e.Id).Take(max)]);
+    }
 
     public Task<bool> ApplySyncAsync(
         IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState? expected, SyncState state, CancellationToken ct = default)

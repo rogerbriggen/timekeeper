@@ -214,6 +214,7 @@ sequenceDiagram
 
     loop until everything is sent and received
         C->>St: sync state and up to 500 dirty entries
+        C->>C: end the run if the sync state<br/>or the settings have changed since
         C->>API: DatasetId, cursor, changes
         alt the data set is another one
             API-->>C: ResetRequired and the new DatasetId
@@ -227,8 +228,8 @@ sequenceDiagram
     end
 ```
 
-If the sync state has changed, another tab has synced in the meantime. The store then ignores the response, the run ends, and
-`SyncService` starts another one with the settings read again, see [Several tabs of a device](DomainAndSync.md#several-tabs-of-a-device).
+If the sync state has changed when the response arrives, another tab has synced in the meantime. The store then ignores the response, the
+run ends, and `SyncService` starts another one with the settings read again, see [Several tabs of a device](DomainAndSync.md#several-tabs-of-a-device).
 
 A reset happens if the device syncs with another server, or if the database was replaced or restored. The devices then fill the
 server again, which is why a new database can start empty. Only old entries with a [date outside the limits](DomainAndSync.md#dates-outside-the-limits)

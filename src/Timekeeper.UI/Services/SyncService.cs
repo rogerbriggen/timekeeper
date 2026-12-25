@@ -148,7 +148,7 @@ public sealed class SyncService : IDisposable
                 // The entries, which all tabs share, must not go to the old server then.
                 settings = (await _settings.ReloadAsync()).Sync;
                 result = settings.Enabled
-                    ? await _client.SyncAsync(settings, _disposed.Token)
+                    ? await _client.SyncAsync(settings, async () => (await _settings.ReloadAsync()).Sync, _disposed.Token)
                     : new SyncResult(SyncStatus.NotConfigured, 0, 0);
                 received += result.Received;
             }

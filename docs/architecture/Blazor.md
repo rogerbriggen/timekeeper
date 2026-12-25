@@ -179,8 +179,9 @@ After it got the lock, `SyncService` reads the settings again (`SettingsService.
 If something differs, `SettingsService.Changed` lets `SettingsPage` and the pages with times show it.
 If the server address differs, `SettingsPage` also discards a key which is just being typed, because it was meant for the previous server.
 
-A tab learns of such a change only with its next sync, because the tabs do not notify each other. A sync which is already running
-finishes with the settings it has started with.
+A tab learns of such a change only with its next sync request, because the tabs do not notify each other. A sync which is already running
+reads the settings again before each request, and starts again if they have changed. Only a request which is already on its way still goes
+to the previous server.
 
 ## Storage in the browser
 

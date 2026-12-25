@@ -104,6 +104,42 @@ public sealed class LateResponseTests
     }
 
     [Fact]
+    public async Task Entries_which_were_read_after_another_tab_has_synced_are_not_sent()
+    {
+        await OtherTabStores(5, At(Today, 8));
+        _store.BeforeDirtyRead = () => _ = _store.ResetSyncAsync(new SyncState(Dataset, 5), new SyncState(Guid.CreateVersion7(), 0));
+        var client = Client((_, _) => Task.FromResult(Ok(6)));
+
+        Assert.Equal(new SyncResult(SyncStatus.Busy, 0, 0), await client.SyncAsync(Settings));
+        Assert.Empty(_requests);
+        Assert.True(Assert.Single(_store.All).IsDirty);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task A_request_is_not_sent_if_the_settings_have_changed_before_its_entries_were_read(int request)
+    {
+        var stored = Settings;
+        var reads = 0;
+        _store.BeforeDirtyRead = () =>
+        {
+            if (++reads == request)
+            {
+                stored = Settings with { ServerUrl = "https://other.test", ApiKey = "other-key" };
+                _ = _store.PutLocalAsync(At(Today, 8));
+            }
+        };
+        var client = Client((_, number) => Task.FromResult(new SyncResponse(Dataset, false, number, true, [])));
+
+        var result = await client.SyncAsync(Settings, () => Task.FromResult(stored));
+
+        Assert.Equal(SyncStatus.Busy, result.Status);
+        Assert.Equal(request - 1, _requests.Count);
+        Assert.True(Assert.Single(_store.All).IsDirty);
+    }
+
+    [Fact]
     public async Task A_cursor_before_the_present_one_is_not_accepted()
     {
         await OtherTabStores(5);
