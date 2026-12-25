@@ -1,0 +1,111 @@
+# Dependabot version updates, all options:
+# https://docs.github.com/code-security/reference/supply-chain-security/dependabot-options-reference
+#
+# - Runs every day. The interval "daily" would skip the weekend, therefore cron.
+# - A new version is only proposed 3 days after its release. Security updates are not delayed.
+# - A dependency belongs to the first group which matches it.
+
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 5 * * *"
+      timezone: "Europe/Zurich"
+    cooldown:
+      default-days: 3
+    groups:
+      # Test packages first, some of them would also match the groups of Microsoft below.
+      xunit:
+        patterns:
+          - "xunit"
+          - "xunit.*"
+      Test-tools:
+        patterns:
+          - "bunit"
+          - "bunit.*"
+          - "coverlet.*"
+          - "Microsoft.NET.Test.Sdk"
+          - "Microsoft.Extensions.TimeProvider.Testing"
+      # Used by the tests to read exported files.
+      Document-readers:
+        patterns:
+          - "DocumentFormat.OpenXml*"
+          - "PdfPig"
+      # The next four are not used yet and take effect as soon as such a package is added.
+      OpenTelemetry:
+        patterns:
+          - "OpenTelemetry"
+          - "OpenTelemetry.*"
+      Serilog:
+        patterns:
+          - "Serilog"
+          - "Serilog.*"
+      Aspire:
+        patterns:
+          - "Aspire.*"
+      Grpc:
+        patterns:
+          - "Grpc.*"
+          - "Google.Protobuf"
+      # Released together with .NET and dependent on each other, so they have to be updated together.
+      DotNet:
+        patterns:
+          - "Microsoft.AspNetCore.*"
+          - "Microsoft.EntityFrameworkCore*"
+          - "Microsoft.Extensions.*"
+          - "Microsoft.Bcl.*"
+          - "Microsoft.Data.Sqlite*"
+          - "System.*"
+      SQLite:
+        patterns:
+          - "SQLitePCLRaw.*"
+      # Everything else from Microsoft, for example the identity libraries.
+      Microsoft:
+        patterns:
+          - "Microsoft.*"
+          - "Azure.*"
+
+  - package-ecosystem: "dotnet-sdk"
+    # Covers global.json.
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 5 * * *"
+      timezone: "Europe/Zurich"
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: "github-actions"
+    # Covers .github/workflows.
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 5 * * *"
+      timezone: "Europe/Zurich"
+    cooldown:
+      default-days: 3
+    groups:
+      # All steps of CodeQL have to use the same version.
+      CodeQL:
+        patterns:
+          - "github/codeql-action*"
+      GitHub-actions:
+        patterns:
+          - "actions/*"
+
+  - package-ecosystem: "docker"
+    # Covers the Dockerfile.
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 5 * * *"
+      timezone: "Europe/Zurich"
+    cooldown:
+      default-days: 3
+    groups:
+      # The SDK image and the runtime image have to match.
+      DotNet-images:
+        patterns:
+          - "*"
