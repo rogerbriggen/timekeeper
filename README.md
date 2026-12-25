@@ -1,5 +1,7 @@
 # Timekeeper
 
+[![CI](https://github.com/rogerbriggen/timekeeper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rogerbriggen/timekeeper/actions/workflows/ci.yml)
+
 Track your working time with timestamps, manually entered hours, or both. Timekeeper is a Blazor WebAssembly app
 which works offline and can be installed as a PWA on iPhone, Windows and everywhere else a current browser runs.
 An optional ASP.NET Core backend keeps several devices in sync.
@@ -138,6 +140,25 @@ Run all tests:
 
 ```powershell
 dotnet test Timekeeper.slnx
+```
+
+### Builds on GitHub
+
+[ci.yml](.github/workflows/ci.yml) builds and tests every pull request and every push to `main`; it can also be started
+by hand. Each run provides these artifacts on its page under [Actions](https://github.com/rogerbriggen/timekeeper/actions/workflows/ci.yml)
+(GitHub sign-in required):
+
+| Artifact | Content |
+|----------|---------|
+| `timekeeper-server` | Server including the app, for Windows, Linux and macOS. Needs the [ASP.NET Core 11 runtime](https://dotnet.microsoft.com/download). |
+| `timekeeper-web` | The app alone as a static site, see [Host the app without a backend](#host-the-app-without-a-backend). |
+| `test-results` | Test results as `.trx` files. |
+
+Unzip `timekeeper-server` and start it in that folder:
+
+```powershell
+$env:Timekeeper__ApiKey = "<at least 16 characters>"
+dotnet Timekeeper.Server.dll --urls http://localhost:5080
 ```
 
 ## License
