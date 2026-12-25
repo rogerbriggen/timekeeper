@@ -132,6 +132,24 @@ public sealed class SeveralTabsTests : AppContextBase
     }
 
     [Fact]
+    public async Task An_earlier_save_does_not_replace_a_newer_input()
+    {
+        var page = OpenSettings();
+        Store.SlowSettings = true;
+
+        var saves = Task.WhenAll(
+            page.Find("input[name=server]").ChangeAsync(new() { Value = "https://mine.example" }),
+            page.Find("input[name=workday]").ChangeAsync(new() { Value = "8:24" }));
+        await page.Find("input[name=server]").ChangeAsync(new() { Value = "ftp://mine.example" });
+        await page.Find("input[name=workday]").ChangeAsync(new() { Value = "eight" });
+        await saves;
+
+        Assert.Equal("ftp://mine.example", page.Find("input[name=server]").GetAttribute("value"));
+        Assert.Equal("eight", page.Find("input[name=workday]").GetAttribute("value"));
+        Assert.Equal(2, page.FindAll("[role=alert]").Count);
+    }
+
+    [Fact]
     public async Task The_language_shown_is_the_one_in_use()
     {
         Store.Settings = Store.Settings with { Language = "de" };

@@ -289,7 +289,8 @@
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 
-    // The settings can also come from another tab. An input which did not change keeps its text, which may be an invalid one.
+    // The settings can come from another tab or from an earlier save of this page. An input which differs from what was stored
+    // before has been edited since, and keeps its text.
     private void ShowSettings() => _ = InvokeAsync(async () =>
     {
         if (_settings is not { } shown)
@@ -298,16 +299,14 @@
         }
 
         _settings = await Settings.GetAsync();
-        if (_settings.Work.WorkdayMinutes != shown.Work.WorkdayMinutes)
+        if (_workday == DurationFormat.Format(shown.Work.WorkdayMinutes))
         {
             _workday = DurationFormat.Format(_settings.Work.WorkdayMinutes);
-            _workdayError = false;
         }
 
-        if (_settings.Sync.ServerUrl != shown.Sync.ServerUrl)
+        if ((_server ?? "") == (shown.Sync.ServerUrl ?? ""))
         {
             _server = _settings.Sync.ServerUrl;
-            _serverError = false;
         }
 
         StateHasChanged();
