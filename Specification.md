@@ -84,4 +84,5 @@ The API key and the entries must not reach another server without the user wanti
 
 - If the server address changes, the app removes the API key, stops using the Microsoft account and turns the sync off. This also applies when the address is emptied or was empty before.
 - The user confirms the new server by setting up the access again and turning on the sync. Signing in with Microsoft does both, but only for the server of the app. While the sync is off, the settings say that it sends all entries of the device to the server.
+- The confirmation applies only to the address which the settings show. If another tab has changed it in the meantime, the app shows the new address and asks for the input again.
 - Another spelling with white space or a slash at the end is the same server.

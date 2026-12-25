@@ -94,6 +94,55 @@ public sealed class ServerChangeTests : AppContextBase
         Assert.Empty(page.FindAll(".server-changed, .sync-upload"));
     }
 
+    [Theory]
+    [InlineData("input[name=api-key]", "other-key")]
+    [InlineData("input[name=sync-enabled]", true)]
+    public void A_server_changed_in_another_tab_has_to_be_confirmed(string input, object value)
+    {
+        var page = Open(Server);
+        page.Find("input[name=sync-enabled]").Change(false);
+        var stored = new SyncSettings { ServerUrl = "https://other.example" };
+        Store.Settings = Store.Settings with { Sync = stored };
+
+        page.Find(input).Change(value);
+
+        Assert.Equal(stored, Store.Settings.Sync);
+        Assert.Equal(stored.ServerUrl, page.Find("input[name=server]").GetAttribute("value"));
+        Assert.NotEmpty(page.FindAll(".server-changed-elsewhere"));
+
+        page.Find(input).Change(value);
+
+        Assert.NotEqual(stored, Store.Settings.Sync);
+        Assert.Empty(page.FindAll(".server-changed-elsewhere"));
+    }
+
+    [Theory]
+    [InlineData("input[name=api-key]", "")]
+    [InlineData("input[name=sync-enabled]", false)]
+    public void Access_can_be_removed_although_another_tab_has_changed_the_server(string input, object value)
+    {
+        var page = Open(Server);
+        var stored = Store.Settings.Sync with { ServerUrl = "https://other.example" };
+        Store.Settings = Store.Settings with { Sync = stored };
+
+        page.Find(input).Change(value);
+
+        Assert.True(Store.Settings.Sync is { Enabled: false } or { ApiKey: null });
+    }
+
+    [Fact]
+    public void A_key_is_not_accepted_next_to_an_invalid_address()
+    {
+        var page = Open(Server);
+
+        page.Find("input[name=server]").Change("other.example");
+        page.Find("input[name=api-key]").Change("other-key");
+
+        Assert.Equal("test-key", Store.Settings.Sync.ApiKey);
+        Assert.NotEmpty(page.FindAll("[role=alert]"));
+        Assert.Equal("other.example", page.Find("input[name=server]").GetAttribute("value"));
+    }
+
     [Fact]
     public void Without_a_previous_access_there_is_nothing_to_report()
     {
