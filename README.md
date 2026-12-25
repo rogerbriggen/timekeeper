@@ -82,6 +82,8 @@ authenticated request, not when it starts, so that a paused Azure SQL database i
 database cannot be reached, the app is still served and the API answers with 503.
 
 To move from one database to the other, just start with an empty one: every synced device uploads its entries again.
+The exception are old entries dated outside the years 1900 to 2200, which the server does not accept any more. They stay
+only on the devices, so keep the old database if you need them. The same applies after restoring a backup.
 
 ### Sign-in with Microsoft Entra ID (optional)
 

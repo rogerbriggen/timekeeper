@@ -225,7 +225,8 @@ sequenceDiagram
 ```
 
 A reset happens if the device syncs with another server, or if the database was replaced or restored. The devices then fill the
-server again, which is why a new database can start empty.
+server again, which is why a new database can start empty. Only old entries with a [date outside the limits](DomainAndSync.md#dates-outside-the-limits)
+are not taken over.
 
 ### Timestamp from a link
 
