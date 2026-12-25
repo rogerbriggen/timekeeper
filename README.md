@@ -35,8 +35,17 @@ $env:TIMEKEEPER_API_KEY = "<at least 16 characters>"
 docker compose up -d --build
 ```
 
-The app is then available on port 8080, the database is in the volume `timekeeper-data`. You can also put the
+The app is then available at <http://localhost:8080>, the database is in the volume `timekeeper-data`. You can also put the
 variables into a `.env` file next to `compose.yaml`.
+
+Only the computer which runs Docker can connect, because HTTP does not encrypt the API key and your entries. That is enough for
+a reverse proxy on the same computer. If the proxy runs on another computer or in a container of its own, set
+`TIMEKEEPER_BIND_ADDRESS` to the address on which it reaches the server; `0.0.0.0` opens the port on all networks.
+
+**Existing installations:** before this change the port was open on all networks. If other devices open the app directly with
+`http://<computer>:8080`, they cannot connect any more after you have updated `compose.yaml`. Set up HTTPS as described below;
+`TIMEKEEPER_BIND_ADDRESS=0.0.0.0` restores the old behavior, but only use it in a network which you trust. With `compose.https.yaml`
+nothing changes.
 
 The image is built with the .NET SDK of its base image, which must be at least the version in [global.json](global.json). If the
 build reports that no compatible SDK was found, your local base image is too old: run `docker compose build --pull`.
@@ -142,6 +151,8 @@ The security headers come from the Timekeeper server, so another web server has 
 - **Windows:** open the address in Edge or Chrome and choose *Install* in the address bar.
 
 Then turn on sync under *Settings* and enter the API key, or sign in with Microsoft if the server offers it. Leave the server address empty if the server also provides the app. Another server needs HTTPS; HTTP works only with `localhost` and `127.0.0.1`.
+If an older version of the app has stored another address with `http://`, it is not used any more, and the settings show why. Enter
+the address with `https://`, then set up the access again.
 
 Sync sends all entries of the device to the server. If you change the server address, the app therefore turns sync off and
 removes the API key. Set up the access to the new server, then turn sync on again.

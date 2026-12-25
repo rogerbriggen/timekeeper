@@ -226,6 +226,8 @@ the sync was set up independently of the session, maybe in another tab.
 - A failed save or export is shown at the place where it happened.
 - An export which the user cancels in the share sheet of an installed iOS app shows neither success nor an error. A download cannot report
   that it was cancelled.
+- The settings check the server address which they show, not only a new input. Thus an address with HTTP from before HTTPS was required
+  is marked as an error too, and no access can be set up for it.
 - A failed sync is only shown as a status in the settings. The exception is an ended session, for which the layout shows a banner.
 - Everything unexpected ends in the error bar of `index.html`, which offers to reload.
 

@@ -62,7 +62,8 @@ The policy forbids everything (`default-src 'none'`) and then allows only what t
 
 - **Scripts, styles, images, manifest and service worker** only as files of the server. Inline scripts, inline styles and `style` attributes
   in the HTML are blocked. `'wasm-unsafe-eval'` allows compiling WebAssembly, but not `eval()` in JavaScript.
-- **Connections** to the server itself, to any server with HTTPS, and with HTTP only to `localhost` and `127.0.0.1`. The user can enter
+- **Connections** to the server itself, to any server with HTTPS, and with HTTP only to `localhost` and `127.0.0.1`. `SyncServer` in `Core`
+  checks the same rule, so that the app can name the reason; change both together. The user can enter
   any server for the sync, so the server which serves the app does not know its address. The policy therefore does not prevent
   a script from sending data away; it prevents foreign scripts from running. In the environment `Development`, WebSockets to
   `localhost` are allowed too, for hot reload.
