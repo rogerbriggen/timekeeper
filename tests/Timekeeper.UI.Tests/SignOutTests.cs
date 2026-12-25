@@ -1,0 +1,130 @@
+using Bunit;
+using Timekeeper.Core.Model;
+using Timekeeper.Core.Sync;
+using Timekeeper.UI.Pages;
+using Timekeeper.UI.Services;
+
+namespace Timekeeper.UI.Tests;
+
+/// <summary>Signing out ends the access to the backend, but keeps the entries on the device.</summary>
+public sealed class SignOutTests : AppContextBase
+{
+    private static readonly SyncSettings Account = new() { Enabled = true, UseAccount = true };
+
+    private IRenderedComponent<SettingsPage> Open(SyncSettings sync)
+    {
+        Store.Settings = Store.Settings with { Sync = sync };
+        Backend.Session = new SessionInfo(true, true, "Test User");
+        var page = Render<SettingsPage>();
+        page.WaitForElement("input[name=workday]");
+        return page;
+    }
+
+    [Fact]
+    public void Signing_out_turns_the_sync_off_and_removes_every_access()
+    {
+        // A key can still be stored from a sign-in with an older version of the app.
+        var page = Open(Account with { ApiKey = "test-key", SignInAttempt = Guid.NewGuid() });
+
+        page.WaitForElement(".sign-out").Click();
+
+        page.WaitForElement(".signed-out");
+        Assert.Equal(new SyncSettings(), Store.Settings.Sync);
+        Assert.False(Backend.Session.IsSignedIn);
+        Assert.False(page.Find("input[name=sync-enabled]").HasAttribute("checked"));
+        page.WaitForElement(".sign-in");
+        Assert.Empty(page.FindAll(".sign-out, .account"));
+    }
+
+    [Fact]
+    public async Task Nothing_is_sent_after_the_sign_out_until_a_key_is_entered_and_the_sync_is_turned_on()
+    {
+        var entry = await Seed(8);
+        var page = Open(Account with { ApiKey = "test-key" });
+
+        await page.WaitForElement(".sign-out").ClickAsync();
+        await WaitForSync(() => Time.Advance(SyncService.Debounce));
+        page.Find("input[name=api-key]").Change("new-key");
+        await WaitForSync(() => Time.Advance(SyncService.Debounce));
+        Assert.Equal(0, Backend.Requests);
+        Assert.Equal(entry, Assert.Single(Store.Active));
+
+        page.Find("input[name=sync-enabled]").Change(true);
+        await WaitForSync(() => Time.Advance(SyncService.Debounce));
+        Assert.Equal(1, Backend.Requests);
+        Assert.True(Backend.LastRequestHadKey);
+        Assert.Empty(page.FindAll(".signed-out"));
+    }
+
+    [Fact]
+    public async Task A_sign_out_in_another_tab_is_followed_with_the_next_sync()
+    {
+        var page = Open(Account);
+        page.WaitForElement(".sign-out");
+
+        Store.Settings = Store.Settings with { Sync = new SyncSettings() };
+        Backend.Session = new SessionInfo(true, false, null);
+        await Seed(8);
+        await Get<SyncService>().SyncNowAsync();
+
+        Assert.Equal(0, Backend.Requests);
+        page.WaitForElement(".signed-out");
+        page.WaitForElement(".sign-in");
+        Assert.Empty(page.FindAll(".sign-out, .account"));
+    }
+
+    [Fact]
+    public void A_late_sign_out_keeps_what_was_set_up_in_another_tab_since_then()
+    {
+        var page = Open(Account);
+        var button = page.WaitForElement(".sign-out");
+        var newer = new SyncSettings { Enabled = true, ServerUrl = "https://sync.example", ApiKey = "other-key" };
+        Store.Settings = Store.Settings with { Sync = newer };
+
+        button.Click();
+
+        page.WaitForAssertion(() => Assert.Equal(newer.ServerUrl, page.Find("input[name=server]").GetAttribute("value")));
+        Assert.Equal(newer, Store.Settings.Sync);
+        Assert.False(Backend.Session.IsSignedIn);
+        Assert.Empty(page.FindAll(".signed-out"));
+    }
+
+    [Fact]
+    public void Another_server_is_not_reported_as_a_sign_out()
+    {
+        var page = Open(Account);
+
+        page.Find("input[name=server]").Change("https://sync.example");
+
+        Assert.NotEmpty(page.FindAll(".server-changed"));
+        Assert.Empty(page.FindAll(".signed-out"));
+    }
+
+    [Fact]
+    public void Offline_the_sign_out_changes_nothing()
+    {
+        var before = Account with { ApiKey = "test-key" };
+        var page = Open(before);
+        var button = page.WaitForElement(".sign-out");
+        Backend.Unreachable = true;
+
+        button.Click();
+
+        page.WaitForElement("[role=alert]");
+        Assert.Equal(before, Store.Settings.Sync);
+        Assert.Empty(page.FindAll(".signed-out"));
+    }
+
+    [Fact]
+    public void An_own_sign_out_asks_for_the_session_only_once()
+    {
+        var page = Open(Account);
+        page.WaitForAssertion(() => Assert.Contains("Test User", page.Find(".account").TextContent));
+        var before = Backend.SessionRequests;
+
+        page.Find(".sign-out").Click();
+
+        page.WaitForElement(".sign-in");
+        Assert.Equal(before + 1, Backend.SessionRequests);
+    }
+}

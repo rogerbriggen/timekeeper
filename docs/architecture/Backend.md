@@ -228,7 +228,8 @@ flowchart LR
 - **The keys which protect the cookies are files**, so that sessions survive a new container: next to the SQLite file, or in
   `KeysPath`. They are not in SQL Server, because then every start of the server would wake up a paused database.
 - **In the app:** it asks `GET /api/v1/session` what is available. `SyncSettings.UseAccount` selects the session instead of the key, and
-  `SyncAuthenticator` applies it. After a successful sign-in the app does not keep the key.
+  `SyncAuthenticator` applies it. After a successful sign-in the app does not keep the key,
+  and signing out turns the sync off.
 - **Extension for MAUI:** the cookie works only for the app which the server itself provides. For a MAUI app add `AddJwtBearer` as another
   scheme of `TimekeeperApi`, and another `ISyncAuthenticator`.
 

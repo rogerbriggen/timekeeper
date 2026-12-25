@@ -160,6 +160,8 @@ internal sealed class FakeBackend : HttpMessageHandler
 
     public SessionInfo Session { get; set; } = new(false, false, null);
 
+    public int SessionRequests { get; private set; }
+
     /// <summary>Rejects the sync if nobody is signed in, like a backend without an API key.</summary>
     public bool RequiresSession { get; set; }
 
@@ -174,6 +176,7 @@ internal sealed class FakeBackend : HttpMessageHandler
         switch (request.RequestUri!.AbsolutePath)
         {
             case ApiRoutes.Session:
+                SessionRequests++;
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = JsonContent.Create(Session, CoreJsonContext.Default.SessionInfo),

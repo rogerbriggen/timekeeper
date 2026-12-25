@@ -120,6 +120,16 @@ The API key is stored in the browser, where scripts of the app can read it. The 
 - To use the key again on the device, it has to be entered again. It stays valid on the server, for iPhone Shortcuts and other devices.
 - The key is not encrypted in the browser. The key for the encryption would have to be there as well, so this would hardly protect it.
 
+## Decision: sign-out ends the sync (2026-12-25)
+
+After signing out, nobody expects that the app still exchanges data with the server.
+
+- Signing out ends the session and turns the sync off on this device. An API key which is still stored there is removed, and a sign-in which has not been completed is no longer accepted.
+- The entries stay on the device, and the app says so.
+- The API key is offered as another way. It is used only after the user has entered it and turned on the sync again.
+- Other open tabs follow with their next sync. What was set up in another tab since the sign-out there stays unchanged.
+- Without a connection to the server the sign-out fails with a message and changes nothing, because the session would continue to exist.
+
 ## Decision: change of the server address (2026-12-25)
 
 The API key and the entries must not reach another server without the user wanting it, for example after a typing error in the address.

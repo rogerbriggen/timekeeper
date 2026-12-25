@@ -201,21 +201,6 @@ public sealed class AccountTests : AppContextBase
     }
 
     [Fact]
-    public void Signing_out_returns_to_the_key()
-    {
-        UseAccount();
-        Backend.Session = SignedIn;
-        var page = Open();
-
-        page.WaitForElement(".sign-out").Click();
-
-        page.WaitForElement("input[name=api-key]");
-        page.WaitForElement(".sign-in");
-        Assert.False(Store.Settings.Sync.UseAccount);
-        Assert.False(Backend.Session.IsSignedIn);
-    }
-
-    [Fact]
     public void Offline_the_sign_out_fails_visibly()
     {
         UseAccount();

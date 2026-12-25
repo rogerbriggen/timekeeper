@@ -85,6 +85,10 @@
         }
         else
         {
+            @if (_signedOut && settings.Sync is { Enabled: false, ApiKey: null })
+            {
+                <p class="signed-out" role="status">@L["SignedOut"]</p>
+            }
             <label>
                 <span>@L["ApiKey"]</span>
                 <input @key="_inputVersion" type="password" name="api-key" autocomplete="off" value="@settings.Sync.ApiKey" @onchange="SetKeyAsync" />
@@ -157,6 +161,7 @@
     private bool _serverError;
     private bool _accessRemoved;
     private bool _changedElsewhere;
+    private bool _signedOut;
     private int _inputVersion;
     private int _serverEdit;
     private int _sessionLoad;
@@ -212,7 +217,11 @@
             _accountError = "ErrorSignIn";
         }
 
-        await LoadSessionAsync();
+        // ShowSettings has already asked for it if the sign-in has changed the settings.
+        if (_sessionLoad == 0)
+        {
+            await LoadSessionAsync();
+        }
 
         // A reload must not repeat the message.
         Navigation.NavigateTo("settings", replace: true);
@@ -236,9 +245,8 @@
         _accountError = null;
         try
         {
+            // ShowSettings shows the result, also for a sign-out in another tab.
             await Account.SignOutAsync();
-            _settings = await Settings.GetAsync();
-            await LoadSessionAsync();
             Sync.RequestSync();
         }
         catch (Exception)
@@ -403,10 +411,15 @@
             }
         }
 
-        StateHasChanged();
+        // This page or another tab has signed in or out, or has chosen another server.
+        var accountChanged = shown.Sync.UseAccount != _settings.Sync.UseAccount;
+        if (accountChanged)
+        {
+            _signedOut = shown.Sync.UseAccount && IsSameServer(shown.Sync.ServerUrl, _settings.Sync.ServerUrl);
+        }
 
-        // Another tab has signed in or out, or has chosen another server.
-        if (shown.Sync.UseAccount != _settings.Sync.UseAccount)
+        StateHasChanged();
+        if (accountChanged)
         {
             await LoadSessionAsync();
             StateHasChanged();

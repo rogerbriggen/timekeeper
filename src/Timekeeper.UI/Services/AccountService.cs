@@ -74,11 +74,19 @@ public sealed class AccountService(HttpClient http, SettingsService settings, Na
         return isCompleted;
     }
 
+    /// <summary>
+    /// Ends the session and turns the sync off. A stored API key is removed as well, because it would keep the access open.
+    /// </summary>
     /// <exception cref="HttpRequestException">The session still exists, because the backend was not reached.</exception>
     public async Task SignOutAsync()
     {
         using var response = await http.PostAsync(ApiRoutes.SignOut, null);
         response.EnsureSuccessStatusCode();
-        await settings.UpdateAsync(s => s with { Sync = s.Sync with { UseAccount = false } });
+
+        // Without the account, another tab has signed out or changed the server before. What was set up there since then stays.
+        await settings.UpdateAsync(s => !s.Sync.UseAccount ? s : s with
+        {
+            Sync = s.Sync with { Enabled = false, UseAccount = false, ApiKey = null, SignInAttempt = null },
+        });
     }
 }
