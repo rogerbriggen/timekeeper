@@ -15,6 +15,12 @@ public enum SyncStatus
     NotEncrypted,
     Offline,
     Unauthorized,
+
+    /// <summary>
+    /// The settings have changed or another tab has synced the same store during the run. The local changes stay dirty. The caller has to
+    /// read the settings again before the next run, because the entries may belong to another server now.
+    /// </summary>
+    Busy,
     ServerError,
     InvalidResponse,
 }
@@ -31,9 +37,16 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    public async Task<SyncResult> SyncAsync(SyncSettings settings, CancellationToken ct = default)
+    /// <summary>Synchronizes with settings which nobody changes during the run.</summary>
+    public Task<SyncResult> SyncAsync(SyncSettings settings, CancellationToken ct = default) =>
+        SyncAsync(settings, () => Task.FromResult(settings), ct);
+
+    /// <param name="settings">The settings to use for the whole run.</param>
+    /// <param name="reload">Reads the stored settings again. The run ends before the next request if they have changed.</param>
+    public async Task<SyncResult> SyncAsync(SyncSettings settings, Func<Task<SyncSettings>> reload, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(reload);
         if (!settings.Enabled)
         {
             return new SyncResult(SyncStatus.NotConfigured, 0, 0);
@@ -54,7 +67,7 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         await _gate.WaitAsync(ct);
         try
         {
-            return await RunAsync(Endpoint(server), settings, ct);
+            return await RunAsync(Endpoint(server), settings, reload, ct);
         }
         finally
         {
@@ -62,7 +75,8 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         }
     }
 
-    private async Task<SyncResult> RunAsync(Uri endpoint, SyncSettings settings, CancellationToken ct)
+    private async Task<SyncResult> RunAsync(
+        Uri endpoint, SyncSettings settings, Func<Task<SyncSettings>> reload, CancellationToken ct)
     {
         var pushed = 0;
         var received = 0;
@@ -71,11 +85,20 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
 
         SyncResult Result(SyncStatus status) => new(status, pushed, received);
 
+        var state = await store.GetSyncStateAsync(ct);
+
         for (var i = 0; i < MaxRequests; i++)
         {
             ct.ThrowIfCancellationRequested();
-            var state = await store.GetSyncStateAsync(ct);
+
             var dirty = await store.GetDirtyAsync(SyncLimits.PageSize, ct);
+
+            // Only after reading the entries: if the settings are still the same now, the entries were not meant for another server.
+            if (await store.GetSyncStateAsync(ct) != state || await reload() != settings)
+            {
+                return Result(SyncStatus.Busy);
+            }
+
             var cursor = state?.Cursor ?? 0;
             var keys = dirty.Select(e => (e.Id, e.ModifiedAt)).ToList();
 
@@ -98,19 +121,32 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
                     return Result(SyncStatus.ServerError);
                 }
 
+                var start = new SyncState(response.DatasetId, 0);
+                if (!await store.ResetSyncAsync(state, start, ct))
+                {
+                    return Result(SyncStatus.Busy);
+                }
+
+                state = start;
                 reset = true;
                 previous = null;
-                await store.ResetSyncAsync(new SyncState(response.DatasetId, 0), ct);
                 continue;
             }
 
             // A backend which has another data set has to ask for a reset first.
-            if (state is not null && state.DatasetId != response.DatasetId)
+            // Within a data set the cursor never goes back.
+            if ((state is not null && state.DatasetId != response.DatasetId) || response.Cursor < cursor)
             {
                 return Result(SyncStatus.InvalidResponse);
             }
 
-            await store.ApplySyncAsync(dirty, response.Changes, new SyncState(response.DatasetId, response.Cursor), ct);
+            var next = new SyncState(response.DatasetId, response.Cursor);
+            if (!await store.ApplySyncAsync(dirty, response.Changes, state, next, ct))
+            {
+                return Result(SyncStatus.Busy);
+            }
+
+            state = next;
             pushed += dirty.Count;
             received += response.Changes.Count;
 

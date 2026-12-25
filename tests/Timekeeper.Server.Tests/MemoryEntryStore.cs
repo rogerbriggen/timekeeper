@@ -42,9 +42,14 @@ internal sealed class MemoryEntryStore : IEntryStore
         Task.FromResult<IReadOnlyList<TimeEntry>>(
             [.. _entries.Values.Where(s => s.IsDirty).Select(s => s.Entry).OrderBy(e => e.Id).Take(max)]);
 
-    public Task ApplySyncAsync(
-        IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState state, CancellationToken ct = default)
+    public Task<bool> ApplySyncAsync(
+        IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState? expected, SyncState state, CancellationToken ct = default)
     {
+        if (_state != expected)
+        {
+            return Task.FromResult(false);
+        }
+
         foreach (var entry in pushed)
         {
             if (_entries.TryGetValue(entry.Id, out var stored) && stored.Entry.ModifiedAt == entry.ModifiedAt)
@@ -62,19 +67,24 @@ internal sealed class MemoryEntryStore : IEntryStore
         }
 
         _state = state;
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public Task<SyncState?> GetSyncStateAsync(CancellationToken ct = default) => Task.FromResult(_state);
 
-    public Task ResetSyncAsync(SyncState state, CancellationToken ct = default)
+    public Task<bool> ResetSyncAsync(SyncState? expected, SyncState state, CancellationToken ct = default)
     {
+        if (_state != expected)
+        {
+            return Task.FromResult(false);
+        }
+
         foreach (var (id, stored) in _entries.ToList())
         {
             _entries[id] = stored with { IsDirty = true };
         }
 
         _state = state;
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 }

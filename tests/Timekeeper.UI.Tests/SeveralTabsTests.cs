@@ -267,10 +267,7 @@ public sealed class SeveralTabsTests : AppContextBase
             return settings;
         }
 
-        public Task SaveAsync(AppSettings settings, CancellationToken ct = default)
-        {
-            _settings = settings;
-            return Task.CompletedTask;
-        }
+        public Task<AppSettings> UpdateAsync(Func<AppSettings, AppSettings> change, CancellationToken ct = default) =>
+            Task.FromResult(_settings = change(_settings));
     }
 }

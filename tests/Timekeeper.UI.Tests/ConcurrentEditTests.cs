@@ -165,5 +165,5 @@ public sealed class ConcurrentEditTests : AppContextBase
 
     /// <summary>Stores a version of another device, which is newer than the one stored so far.</summary>
     private void Receive(TimeEntry entry) =>
-        _ = Store.ApplySyncAsync([], [entry with { ModifiedAt = entry.ModifiedAt.AddMinutes(1) }], new SyncState(Guid.NewGuid(), 1));
+        _ = Store.ApplySyncAsync([], [entry with { ModifiedAt = entry.ModifiedAt.AddMinutes(1) }], Store.State, new SyncState(Guid.NewGuid(), 1));
 }

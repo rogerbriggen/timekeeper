@@ -32,7 +32,7 @@
                 {
                     var selected = settings.Work.Workdays.Contains(day);
                     <button type="button" class="chip workday" aria-pressed="@(selected ? "true" : "false")"
-                            aria-label="@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day)" @onclick="() => ToggleAsync(day)">
+                            aria-label="@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day)" @onclick="() => SelectDayAsync(day, !selected)">
                         @CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day)
                     </button>
                 }
@@ -292,11 +292,12 @@
         }
     }
 
-    private Task ToggleAsync(DayOfWeek day) => SaveAsync(s => s with
+    // Sets what the user has chosen on the page instead of inverting the stored value, which another tab may just have changed.
+    private Task SelectDayAsync(DayOfWeek day, bool isWorkday) => SaveAsync(s => s with
     {
         Work = s.Work with
         {
-            Workdays = [.. Week.Where(d => d == day ? !s.Work.Workdays.Contains(d) : s.Work.Workdays.Contains(d))],
+            Workdays = [.. Week.Where(d => d == day ? isWorkday : s.Work.Workdays.Contains(d))],
         },
     });
 

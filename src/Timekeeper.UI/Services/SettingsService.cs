@@ -54,18 +54,19 @@ public sealed class SettingsService(ISettingsStore store)
         return loaded;
     }
 
+    /// <summary>
+    /// Changes the settings in one step for all tabs. If another tab saves at the same time, <paramref name="change"/> runs again on the
+    /// newer settings, so only its last run counts.
+    /// </summary>
     public async Task<AppSettings> UpdateAsync(Func<AppSettings, AppSettings> change)
     {
         AppSettings updated;
 
-        // Without the gate, two quick changes could start from the same settings and undo each other.
+        // Without the gate, a reload which runs at the same time could bring back older settings.
         await _gate.WaitAsync();
         try
         {
-            // Another tab may have changed other settings since this one has loaded them.
-            updated = change(await store.LoadAsync());
-            await store.SaveAsync(updated);
-            _current = updated;
+            _current = updated = await store.UpdateAsync(change);
         }
         finally
         {

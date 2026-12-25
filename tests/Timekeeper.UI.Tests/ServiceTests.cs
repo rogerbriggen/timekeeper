@@ -37,7 +37,7 @@ public sealed class EntryServiceTests : AppContextBase
         Store.BeforeReplace = () =>
         {
             Store.BeforeReplace = null;
-            _ = Store.ApplySyncAsync([], [received], new(Guid.NewGuid(), 1));
+            _ = Store.ApplySyncAsync([], [received], null, new(Guid.NewGuid(), 1));
         };
 
         var edited = await service.EditTimestampAsync(added, Today, new TimeOnly(9, 0), "mine");

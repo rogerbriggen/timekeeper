@@ -21,6 +21,7 @@ builder.Services.AddScoped<ISettingsStore>(s => s.GetRequiredService<IndexedDbSt
 builder.Services.AddScoped<ILinkStore>(s => s.GetRequiredService<IndexedDbStore>());
 builder.Services.AddScoped(s => new WebPlatform(s.GetRequiredService<IJSRuntime>(), appUrl));
 builder.Services.AddScoped<IPlatform>(s => s.GetRequiredService<WebPlatform>());
+builder.Services.AddScoped<ISyncLock, WebSyncLock>();
 builder.Services.AddTimekeeperUi();
 
 var host = builder.Build();

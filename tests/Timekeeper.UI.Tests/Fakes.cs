@@ -15,12 +15,20 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
 
     public AppSettings Settings { get; set; } = new();
 
+    public SyncState? State => _state;
+
     public bool Fails { get; set; }
 
     /// <summary>Lets a test change the store between reading and writing an entry.</summary>
     public Action? BeforeReplace { get; set; }
 
-    /// <summary>Makes loading and saving settings asynchronous, so that calls can overlap.</summary>
+    /// <summary>Lets a test change the settings like another tab, just before the dirty entries are read.</summary>
+    public Action? BeforeDirtyRead { get; set; }
+
+    /// <summary>Lets a test change the settings like another tab, after a change was calculated and before it is stored.</summary>
+    public Action? BeforeSettingsSaved { get; set; }
+
+    /// <summary>Makes loading and changing settings asynchronous, so that calls can overlap.</summary>
     public bool SlowSettings { get; set; }
 
     public IReadOnlyList<TimeEntry> All => [.. _entries.Values.Select(s => s.Entry)];
@@ -54,28 +62,42 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
         return Task.FromResult(true);
     }
 
-    public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default) =>
-        Fails
+    public Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default)
+    {
+        BeforeDirtyRead?.Invoke();
+        return Fails
             ? throw new InvalidOperationException("The storage is broken.")
             : Task.FromResult<IReadOnlyList<TimeEntry>>([.. _entries.Values.Where(s => s.IsDirty).Select(s => s.Entry).Take(max)]);
+    }
 
-    public Task ApplySyncAsync(IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState state, CancellationToken ct = default)
+    public Task<bool> ApplySyncAsync(
+        IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState? expected, SyncState state, CancellationToken ct = default)
     {
+        if (_state != expected)
+        {
+            return Task.FromResult(false);
+        }
+
         foreach (var entry in pushed.Concat(received))
         {
             _entries[entry.Id] = new StoredEntry(entry, false);
         }
 
         _state = state;
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public Task<SyncState?> GetSyncStateAsync(CancellationToken ct = default) => Task.FromResult(_state);
 
-    public Task ResetSyncAsync(SyncState state, CancellationToken ct = default)
+    public Task<bool> ResetSyncAsync(SyncState? expected, SyncState state, CancellationToken ct = default)
     {
+        if (_state != expected)
+        {
+            return Task.FromResult(false);
+        }
+
         _state = state;
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public async Task<AppSettings> LoadAsync(CancellationToken ct = default)
@@ -89,14 +111,18 @@ internal sealed class FakeStore : IEntryStore, ISettingsStore
         return settings;
     }
 
-    public async Task SaveAsync(AppSettings settings, CancellationToken ct = default)
+    public async Task<AppSettings> UpdateAsync(Func<AppSettings, AppSettings> change, CancellationToken ct = default)
     {
-        if (SlowSettings)
+        while (true)
         {
-            await Task.Delay(20, ct);
+            var stored = await LoadAsync(ct);
+            var updated = change(stored);
+            BeforeSettingsSaved?.Invoke();
+            if (ReferenceEquals(Settings, stored))
+            {
+                return Settings = updated;
+            }
         }
-
-        Settings = settings;
     }
 }
 
@@ -143,6 +169,40 @@ internal sealed class FakePlatform : IPlatform
     public Task ShowModalAsync(ElementReference dialog) => Task.CompletedTask;
 
     public Task CloseModalAsync(ElementReference dialog) => Task.CompletedTask;
+}
+
+/// <summary>Several services can share it, like the tabs of a browser.</summary>
+internal sealed class FakeSyncLock : ISyncLock
+{
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    private readonly TaskCompletionSource _blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public bool IsHeld => _gate.CurrentCount == 0;
+
+    /// <summary>Completes when somebody has to wait for the lock.</summary>
+    public Task Blocked => _blocked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+    public async Task<IAsyncDisposable> AcquireAsync(CancellationToken ct = default)
+    {
+        // In one step, because two callers which first look and then wait could both find it free.
+        if (!await _gate.WaitAsync(TimeSpan.Zero, ct))
+        {
+            _blocked.TrySetResult();
+            await _gate.WaitAsync(ct);
+        }
+
+        return new Held(_gate);
+    }
+
+    private sealed class Held(SemaphoreSlim gate) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync()
+        {
+            gate.Release();
+            return ValueTask.CompletedTask;
+        }
+    }
 }
 
 internal sealed class FakeBackend : HttpMessageHandler

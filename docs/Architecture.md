@@ -20,7 +20,7 @@ the operation in Azure in [Azure.md](Azure.md).
 |------|-------------|
 | Works without a network | The app reads and writes only its local store. Sync is a background task, and the backend is optional. |
 | One user, several devices | Last write wins is enough. One configured user id owns the data, there is no user administration. |
-| The same code for a later MAUI app | The UI knows its host only through four interfaces. |
+| The same code for a later MAUI app | The UI knows its host only through five interfaces. |
 | Cheap to operate | One process provides the app and the API. SQLite by default; a paused Azure SQL database is woken up only when it is needed. |
 | Automation, for example iPhone Shortcuts | Timestamps can be added with a link or with a single HTTP call. |
 
