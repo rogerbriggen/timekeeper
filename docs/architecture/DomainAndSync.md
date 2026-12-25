@@ -88,6 +88,7 @@ flowchart LR
 - An edit changes only what the user has changed compared with the version shown in the dialog. Everything else comes from the version which
   is stored when the user saves, because sync can have received a newer one in the meantime. Day and time of a timestamp count as one
   value, so that the result is never a point in time which nobody has entered. Day and length of a duration are separate values.
+  If another device has deactivated the timestamp in the meantime, it becomes active again only if the user has changed its day or time.
 - An entry is immutable. A change creates a copy with the same `Id`.
 - Deleting sets `IsDeleted` and keeps the entry as a tombstone, so that the deletion reaches the other devices. Undo restores it.
 

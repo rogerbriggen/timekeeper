@@ -26,7 +26,8 @@ public sealed class EntryFactory(TimeProvider time)
     };
 
     /// <summary>Setting the time by hand confirms the timestamp, so an inactive one becomes active.</summary>
-    public TimeEntry EditTimestamp(TimeEntry existing, DateOnly date, TimeOnly time, string? note)
+    /// <param name="activate">False if the time was not confirmed. The timestamp then stays as active or inactive as it is.</param>
+    public TimeEntry EditTimestamp(TimeEntry existing, DateOnly date, TimeOnly time, string? note, bool activate = true)
     {
         RequireKind(existing, EntryKind.Timestamp);
 
@@ -41,7 +42,7 @@ public sealed class EntryFactory(TimeProvider time)
             Date = date,
             Timestamp = unchanged ? existing.Timestamp : ToLocal(date, time),
             Note = NormalizeNote(note),
-            IsInactive = false,
+            IsInactive = existing.IsInactive && !activate,
             ModifiedAt = NextModifiedAt(existing),
         };
     }

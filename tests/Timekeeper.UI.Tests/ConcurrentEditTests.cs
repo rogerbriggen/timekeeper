@@ -87,6 +87,21 @@ public sealed class ConcurrentEditTests : AppContextBase
         Assert.Equal(At(Today, 8, 10), saved.Timestamp);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(30, false)]
+    public async Task A_received_deactivation_is_only_undone_by_setting_the_time(int minute, bool isInactive)
+    {
+        var shown = await Service.AddTimestampAsync(Today, new TimeOnly(8, 0), null);
+        Receive(shown with { IsInactive = true });
+
+        var saved = await Service.EditTimestampAsync(shown, Today, new TimeOnly(8, minute), "mine");
+
+        Assert.Equal(isInactive, saved!.IsInactive);
+        Assert.Equal(At(Today, 8, minute), saved.Timestamp);
+        Assert.Equal("mine", saved.Note);
+    }
+
     [Fact]
     public async Task Each_field_of_a_duration_is_merged_on_its_own()
     {

@@ -51,9 +51,12 @@ public sealed class EntryService(
 
             // Date and time belong together. Taking one from each version would give a point in time which nobody has entered.
             var isMoved = date != shown.Date || !IsSameMinute(shown, at);
-            return !isMoved && e.Timestamp is { } current
-                ? factory.EditTimestamp(e, e.Date, TimeOnly.FromDateTime(current.DateTime), MergeNote(shown, e, note))
-                : factory.EditTimestamp(e, date, at, MergeNote(shown, e, note));
+            var (newDate, newTime) = !isMoved && e.Timestamp is { } current
+                ? (e.Date, TimeOnly.FromDateTime(current.DateTime))
+                : (date, at);
+
+            // Somebody who has seen an active timestamp and edits its note does not confirm one which was deactivated since then.
+            return factory.EditTimestamp(e, newDate, newTime, MergeNote(shown, e, note), activate: isMoved || shown.IsInactive);
         });
 
     /// <param name="shown">See <see cref="EditTimestampAsync"/>.</param>
