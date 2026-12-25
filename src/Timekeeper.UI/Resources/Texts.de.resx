@@ -142,6 +142,7 @@
   <data name="StateRunningHint" xml:space="preserve"><value>die Zeit zählt bis jetzt.</value></data>
   <data name="Summary" xml:space="preserve"><value>Übersicht</value></data>
   <data name="Sync" xml:space="preserve"><value>Synchronisation</value></data>
+  <data name="SyncBusy" xml:space="preserve"><value>Ein anderes Fenster synchronisiert gerade.</value></data>
   <data name="SyncDisabled" xml:space="preserve"><value>Synchronisation ist ausgeschaltet.</value></data>
   <data name="SyncEnable" xml:space="preserve"><value>Mit einem Server synchronisieren</value></data>
   <data name="SyncFailed" xml:space="preserve"><value>Synchronisation fehlgeschlagen.</value></data>

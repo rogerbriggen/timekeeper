@@ -12,6 +12,9 @@ public enum SyncStatus
     NotConfigured,
     Offline,
     Unauthorized,
+
+    /// <summary>Another tab synchronizes the same store. The local changes stay dirty until the next run.</summary>
+    Busy,
     ServerError,
     InvalidResponse,
 }
@@ -25,6 +28,9 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
 {
     // Far more than any real data set needs; only protects against a faulty backend.
     private const int MaxRequests = 10_000;
+
+    // Each time another tab has made progress, so more than a few in one run mean that it does the work anyway.
+    private const int MaxConflicts = 3;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -52,6 +58,7 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         var pushed = 0;
         var received = 0;
         var reset = false;
+        var conflicts = 0;
         (long Cursor, List<(Guid, DateTimeOffset)> Dirty)? previous = null;
 
         SyncResult Result(SyncStatus status) => new(status, pushed, received);
@@ -83,19 +90,38 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
                     return Result(SyncStatus.ServerError);
                 }
 
-                reset = true;
+                if (await store.ResetSyncAsync(state, new SyncState(response.DatasetId, 0), ct))
+                {
+                    reset = true;
+                }
+                else if (++conflicts > MaxConflicts)
+                {
+                    return Result(SyncStatus.Busy);
+                }
+
                 previous = null;
-                await store.ResetSyncAsync(new SyncState(response.DatasetId, 0), ct);
                 continue;
             }
 
             // A backend which has another data set has to ask for a reset first.
-            if (state is not null && state.DatasetId != response.DatasetId)
+            // Within a data set the cursor never goes back.
+            if ((state is not null && state.DatasetId != response.DatasetId) || response.Cursor < cursor)
             {
                 return Result(SyncStatus.InvalidResponse);
             }
 
-            await store.ApplySyncAsync(dirty, response.Changes, new SyncState(response.DatasetId, response.Cursor), ct);
+            if (!await store.ApplySyncAsync(dirty, response.Changes, state, new SyncState(response.DatasetId, response.Cursor), ct))
+            {
+                // Another tab has synced in the meantime. The response is based on an old state, so ask again with the new one.
+                if (++conflicts > MaxConflicts)
+                {
+                    return Result(SyncStatus.Busy);
+                }
+
+                previous = null;
+                continue;
+            }
+
             pushed += dirty.Count;
             received += response.Changes.Count;
 

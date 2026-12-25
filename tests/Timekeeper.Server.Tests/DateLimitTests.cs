@@ -137,7 +137,7 @@ public sealed class DateLimitTests : IDisposable
         var store = new MemoryEntryStore();
 
         // The device was synced with another server and has to upload everything after the reset.
-        await store.ApplySyncAsync([], [old, own], new SyncState(Guid.NewGuid(), 42));
+        await store.ApplySyncAsync([], [old, own], null, new SyncState(Guid.NewGuid(), 42));
 
         Assert.Equal(SyncStatus.Success, await SyncAsync(store));
 

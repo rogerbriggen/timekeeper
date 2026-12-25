@@ -116,10 +116,24 @@ export function replace(recordJson, expectedModified) {
 export const getDirty = max => transaction('entries', 'readonly', (tx, result) =>
     read(tx.objectStore('entries').index('dirty').getAll(null, max), records => result(toArray(records))));
 
-export function applySync(pushedJson, receivedJson, state) {
+// Does the work only if the sync state is still the one with which the request was built, and reports whether it was.
+// Compared by its values, because another version of the app may have written other JSON for the same state.
+function ifSyncStateIs(expectedJson, tx, result, work) {
+    const expected = JSON.parse(expectedJson ?? 'null');
+    read(tx.objectStore('meta').get('sync'), storedJson => {
+        const stored = JSON.parse(storedJson ?? 'null');
+        const unchanged = stored?.datasetId === expected?.datasetId && stored?.cursor === expected?.cursor;
+        result(unchanged);
+        if (unchanged) {
+            work();
+        }
+    });
+}
+
+export function applySync(pushedJson, receivedJson, expectedJson, state) {
     const pushed = JSON.parse(pushedJson);
     const received = JSON.parse(receivedJson);
-    return transaction(['entries', 'meta'], 'readwrite', tx => {
+    return transaction(['entries', 'meta'], 'readwrite', (tx, result) => {
         const entries = tx.objectStore('entries');
         const clearPushed = (key, next) => read(entries.get(key.id), record => {
             if (record && record.modified === key.modified) {
@@ -138,23 +152,33 @@ export function applySync(pushedJson, receivedJson, state) {
             next();
         });
 
-        sequence(pushed, clearPushed, () =>
-            sequence(received, storeReceived, () => tx.objectStore('meta').put(state, 'sync')));
+        ifSyncStateIs(expectedJson, tx, result, () => sequence(pushed, clearPushed, () =>
+            sequence(received, storeReceived, () => tx.objectStore('meta').put(state, 'sync'))));
     });
 }
 
 export const getMeta = key => transaction('meta', 'readonly', (tx, result) =>
     read(tx.objectStore('meta').get(key), value => result(value ?? null)));
 
-export const putMeta = (key, value) => transaction('meta', 'readwrite', tx => tx.objectStore('meta').put(value, key));
+// Stores the value only if the present one is still the expected one, or if there is still none in the case of null.
+export const replaceMeta = (key, value, expected) => transaction('meta', 'readwrite', (tx, result) => {
+    const meta = tx.objectStore('meta');
+    read(meta.get(key), stored => {
+        const unchanged = (stored ?? null) === expected;
+        if (unchanged) {
+            meta.put(value, key);
+        }
 
-export const resetSync = state => transaction(['entries', 'meta'], 'readwrite', tx => {
-    read(tx.objectStore('entries').openCursor(), cursor => {
+        result(unchanged);
+    });
+});
+
+export const resetSync = (expectedJson, state) => transaction(['entries', 'meta'], 'readwrite', (tx, result) =>
+    ifSyncStateIs(expectedJson, tx, result, () => read(tx.objectStore('entries').openCursor(), cursor => {
         if (cursor) {
             cursor.update({ ...cursor.value, dirty: 1 });
             cursor.continue();
         } else {
             tx.objectStore('meta').put(state, 'sync');
         }
-    });
-});
+    })));

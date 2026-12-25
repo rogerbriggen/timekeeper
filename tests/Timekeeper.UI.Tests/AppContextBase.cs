@@ -18,6 +18,8 @@ public abstract class AppContextBase : BunitContext
 
     private protected FakePlatform Platform { get; } = new();
 
+    private protected FakeSyncLock SyncLock { get; } = new();
+
     private protected FakeBackend Backend { get; } = new();
 
     protected FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 24, 15, 0, 0, TimeSpan.Zero));
@@ -32,6 +34,7 @@ public abstract class AppContextBase : BunitContext
         Services.AddSingleton<IEntryStore>(Store);
         Services.AddSingleton<ISettingsStore>(Store);
         Services.AddSingleton<IPlatform>(Platform);
+        Services.AddSingleton<ISyncLock>(SyncLock);
         Services.AddSingleton(new HttpClient(Backend) { BaseAddress = new Uri("https://time.example/") });
         Services.AddTimekeeperUi();
     }

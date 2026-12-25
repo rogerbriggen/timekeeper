@@ -10,7 +10,7 @@ namespace Timekeeper.UI;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// The host additionally registers <c>IEntryStore</c>, <c>ISettingsStore</c>, <c>IPlatform</c> and <c>HttpClient</c>.
+    /// The host additionally registers <c>IEntryStore</c>, <c>ISettingsStore</c>, <c>IPlatform</c>, <c>ISyncLock</c> and <c>HttpClient</c>.
     /// </summary>
     public static IServiceCollection AddTimekeeperUi(this IServiceCollection services)
     {

@@ -78,7 +78,7 @@ public class SyncClientTests
     public async Task ResetMarksEverythingDirtyAndStartsAgain()
     {
         var entry = At(Today, 8);
-        await _store.ApplySyncAsync([], [entry], new SyncState(Guid.NewGuid(), 42));
+        await _store.ApplySyncAsync([], [entry], null, new SyncState(Guid.NewGuid(), 42));
         var client = Client(r => r.Cursor == 42 ? new SyncResponse(Dataset, true, 0, false, []) : Ok(1));
 
         var result = await client.SyncAsync(Settings);

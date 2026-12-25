@@ -33,6 +33,9 @@ internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStor
     private const string SettingsKey = "settings";
     private const string SyncKey = "sync";
 
+    // Each time another tab has saved something, which happens only when the user changes a setting.
+    private const int MaxAttempts = 10;
+
     private Task<IJSObjectReference>? _module;
 
     public async Task<IReadOnlyList<TimeEntry>> GetRangeAsync(DateOnly from, DateOnly to, CancellationToken ct = default) =>
@@ -57,29 +60,44 @@ internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStor
     public async Task<IReadOnlyList<TimeEntry>> GetDirtyAsync(int max, CancellationToken ct = default) =>
         ReadEntries(await InvokeAsync<string>("getDirty", ct, max));
 
-    public Task ApplySyncAsync(IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState state, CancellationToken ct = default) =>
-        InvokeVoidAsync(
+    public Task<bool> ApplySyncAsync(
+        IReadOnlyList<TimeEntry> pushed, IReadOnlyList<TimeEntry> received, SyncState? expected, SyncState state, CancellationToken ct = default) =>
+        InvokeAsync<bool>(
             "applySync",
             ct,
             JsonSerializer.Serialize([.. pushed.Select(e => new PushedKey(e.Id.ToString(), Ticks(e.ModifiedAt)))], StoreJsonContext.Default.ListPushedKey),
             JsonSerializer.Serialize([.. received.Select(Record)], StoreJsonContext.Default.ListEntryRecord),
-            JsonSerializer.Serialize(state, CoreJsonContext.Default.SyncState));
+            Json(expected),
+            Json(state));
 
     public async Task<SyncState?> GetSyncStateAsync(CancellationToken ct = default) =>
         await InvokeAsync<string?>("getMeta", ct, SyncKey) is { } json
             ? JsonSerializer.Deserialize(json, CoreJsonContext.Default.SyncState)
             : null;
 
-    public Task ResetSyncAsync(SyncState state, CancellationToken ct = default) =>
-        InvokeVoidAsync("resetSync", ct, JsonSerializer.Serialize(state, CoreJsonContext.Default.SyncState));
+    public Task<bool> ResetSyncAsync(SyncState? expected, SyncState state, CancellationToken ct = default) =>
+        InvokeAsync<bool>("resetSync", ct, Json(expected), Json(state));
 
     public async Task<AppSettings> LoadAsync(CancellationToken ct = default) =>
-        await InvokeAsync<string?>("getMeta", ct, SettingsKey) is { } json
-            ? JsonSerializer.Deserialize(json, CoreJsonContext.Default.AppSettings) ?? new AppSettings()
-            : new AppSettings();
+        ReadSettings(await InvokeAsync<string?>("getMeta", ct, SettingsKey));
 
-    public Task SaveAsync(AppSettings settings, CancellationToken ct = default) =>
-        InvokeVoidAsync("putMeta", ct, SettingsKey, JsonSerializer.Serialize(settings, CoreJsonContext.Default.AppSettings));
+    public async Task<AppSettings> UpdateAsync(Func<AppSettings, AppSettings> change, CancellationToken ct = default)
+    {
+        for (var i = 0; i < MaxAttempts; i++)
+        {
+            // Compared as text later, because an older version of the app may have written other JSON for the same settings.
+            var stored = await InvokeAsync<string?>("getMeta", ct, SettingsKey);
+            var current = ReadSettings(stored);
+            var updated = change(current);
+            var json = Json(updated);
+            if (json == Json(current) || await InvokeAsync<bool>("replaceMeta", ct, SettingsKey, json, stored))
+            {
+                return updated;
+            }
+        }
+
+        throw new InvalidOperationException("The settings were not saved, because other tabs keep changing them.");
+    }
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -91,6 +109,14 @@ internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStor
         entry.IsDeleted || entry.IsInactive ? null : Iso(entry.Date),
         Ticks(entry.ModifiedAt),
         JsonSerializer.Serialize(entry, CoreJsonContext.Default.TimeEntry));
+
+    private static string? Json(SyncState? state) =>
+        state is null ? null : JsonSerializer.Serialize(state, CoreJsonContext.Default.SyncState);
+
+    private static string Json(AppSettings settings) => JsonSerializer.Serialize(settings, CoreJsonContext.Default.AppSettings);
+
+    private static AppSettings ReadSettings(string? json) =>
+        json is null ? new AppSettings() : JsonSerializer.Deserialize(json, CoreJsonContext.Default.AppSettings) ?? new AppSettings();
 
     private static List<TimeEntry> ReadEntries(string json) =>
         JsonSerializer.Deserialize(json, CoreJsonContext.Default.ListTimeEntry) ?? [];

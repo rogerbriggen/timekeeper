@@ -12,6 +12,7 @@ public sealed class SyncService : IDisposable
     private readonly SyncClient _client;
     private readonly SettingsService _settings;
     private readonly IPlatform _platform;
+    private readonly ISyncLock _syncLock;
     private readonly TimeProvider _time;
     private readonly ILogger<SyncService> _logger;
     private readonly CancellationTokenSource _disposed = new();
@@ -21,15 +22,17 @@ public sealed class SyncService : IDisposable
     private bool _again;
     private bool _started;
 
-    public SyncService(SyncClient client, SettingsService settings, IPlatform platform, TimeProvider time, ILogger<SyncService> logger)
+    public SyncService(SyncClient client, SettingsService settings, IPlatform platform, ISyncLock syncLock, TimeProvider time, ILogger<SyncService> logger)
     {
         _client = client;
         _settings = settings;
         _platform = platform;
+        _syncLock = syncLock;
         _time = time;
         _logger = logger;
     }
 
+    /// <summary>True also while another tab syncs and this one waits for it.</summary>
     public bool IsRunning { get; private set; }
 
     /// <summary>Result of the last attempt; null before the first one.</summary>
@@ -126,30 +129,24 @@ public sealed class SyncService : IDisposable
     private async Task SyncOnceAsync()
     {
         var received = 0;
+        IsRunning = true;
+        Raise(StateChanged);
         try
         {
-            // Another tab may have changed the server or turned the sync off. The entries, which all tabs share, must not
-            // go to the old server then.
+            await using var held = await _syncLock.AcquireAsync(_disposed.Token);
+
+            // Another tab may have changed the server or turned the sync off, also while this one was waiting. The entries,
+            // which all tabs share, must not go to the old server then.
             var settings = (await _settings.ReloadAsync()).Sync;
-            if (!settings.Enabled)
-            {
-                LastResult = new SyncResult(SyncStatus.NotConfigured, 0, 0);
-                HasFailed = false;
-                NeedsSignIn = false;
-                Raise(StateChanged);
-                return;
-            }
-
-            IsRunning = true;
-            Raise(StateChanged);
-
-            var result = await _client.SyncAsync(settings, _disposed.Token);
+            var result = settings.Enabled
+                ? await _client.SyncAsync(settings, _disposed.Token)
+                : new SyncResult(SyncStatus.NotConfigured, 0, 0);
             received = result.Received;
             LastResult = result;
             HasFailed = false;
 
             // Being offline says nothing about the session.
-            if (!settings.UseAccount || result.Status is SyncStatus.Success or SyncStatus.Unauthorized)
+            if (!settings.Enabled || !settings.UseAccount || result.Status is SyncStatus.Success or SyncStatus.Unauthorized)
             {
                 NeedsSignIn = settings.UseAccount && result.Status == SyncStatus.Unauthorized;
             }

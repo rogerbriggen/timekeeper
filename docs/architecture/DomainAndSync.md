@@ -156,6 +156,18 @@ flowchart TB
 On the device, a received entry replaces the local one unless that one is dirty and newer. An entry which the user changes while its older
 version is being sent therefore stays dirty and is sent with the next request.
 
+### Several tabs of a device
+
+All tabs share the entries and the sync state. Normally only one of them syncs, see [Several tabs](Blazor.md#several-tabs), but this is not
+guaranteed. A response which arrives late must therefore do no harm:
+
+- A response, also `ResetRequired`, is accepted only if the sync state (`DatasetId` and `Cursor`) is still the one with which the request was
+  built. The store checks this in the transaction which applies the response, and otherwise changes nothing. Without this check, an older
+  version could replace a newer one which is not dirty any more, and the cursor could go back.
+- `SyncClient` then asks again with the new state. After the fourth such case in one run it stops with the status `Busy`, because another tab
+  does the work. Nothing is lost: the changes stay dirty until a response to them is accepted.
+- Within a data set the cursor never goes back, except after a reset. A response with a lower one is invalid.
+
 ### Dates outside the limits
 
 Servers and devices can still have entries from before the limits. One of them must not stop the sync, therefore:

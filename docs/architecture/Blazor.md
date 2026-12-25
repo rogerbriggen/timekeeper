@@ -40,13 +40,14 @@ Pages never access a store. They read and change entries only through `EntryServ
 
 ## Host interfaces
 
-The host has to provide three interfaces and an `HttpClient`; `AddTimekeeperUi()` registers everything else.
+The host has to provide four interfaces and an `HttpClient`; `AddTimekeeperUi()` registers everything else.
 
 | Interface | Task | In the browser |
 |-----------|------|----------------|
 | `IEntryStore` | Entries and sync state. Each method is atomic. | `IndexedDbStore`, `store.js` |
-| `ISettingsStore` | Settings of this device. | `IndexedDbStore`, `store.js` |
+| `ISettingsStore` | Settings of this device. A change is atomic. | `IndexedDbStore`, `store.js` |
 | `IPlatform` | Save a file, clipboard, modal dialogs, reload, updates, and the event `Resumed`. | `WebPlatform`, `platform.js`, `update.js` |
+| `ISyncLock` | Lets only one instance of the app sync at a time. | `WebSyncLock`, `sync-lock.js` |
 
 A MAUI Blazor Hybrid app implements the same interfaces, for example with SQLite and the share function of the device. For the sign-in
 it also needs another `ISyncAuthenticator`, see [Authentication](Backend.md#authentication).
@@ -123,7 +124,7 @@ flowchart LR
 |---------|------|
 | `EntryService` | All reading and changing of entries. Loads a period including its calculation, stores changes and requests a sync. |
 | `SettingsService` | Keeps the settings of this tab, saves changes one after the other, and reads them again before each sync. |
-| `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
+| `SyncService` | Decides when to sync, prevents parallel runs, also in several tabs, and holds the status. It never throws into the UI. |
 | `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in. |
 | `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. Reports whether the user has cancelled. |
 | `ToastService` | The current message; it disappears after 8 seconds. |
@@ -160,8 +161,21 @@ the merge; if the entry is on another day afterwards, the toast names that day.
 
 ## Several tabs
 
-All tabs of a browser share the storage, but each one has its own services. `SyncService` therefore reads the settings again before each
-sync (`SettingsService.ReloadAsync`), so that a tab does not go on using a server, a key or an account which was changed in another one.
+All tabs of a browser share the storage, but each one has its own services.
+
+**One sync at a time:** before each sync `SyncService` waits for the lock `timekeeper-sync` of the
+[Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API), which all tabs share. The browser releases it when a tab is
+closed. A tab which the system has frozen in the background keeps it, so another one takes it over after 30 seconds.
+
+The lock only avoids superfluous requests; the data does not depend on it. It does not exist if the app was opened with HTTP, except on
+`localhost`, and after a takeover two tabs can overlap. The store therefore accepts the response to a sync request only if the sync state has
+not changed since, see [Several tabs of a device](DomainAndSync.md#several-tabs-of-a-device).
+
+**Settings:** `ISettingsStore.UpdateAsync` stores a change only if the settings are still the ones which it has read, and otherwise repeats
+it on the newer ones. So two tabs which save at the same moment do not undo each other. The function with the change can run several times;
+variables which it sets have to be set in each run.
+
+After it got the lock, `SyncService` reads the settings again (`SettingsService.ReloadAsync`), so that a tab does not go on using a server, a key or an account which was changed in another one.
 If something differs, `SettingsService.Changed` lets `SettingsPage` and the pages with times show it.
 If the server address differs, `SettingsPage` also discards a key which is just being typed, because it was meant for the previous server.
 
@@ -171,6 +185,7 @@ finishes with the settings it has started with.
 ## Storage in the browser
 
 `store.js` manages the IndexedDB database `timekeeper`. Each exported function is one transaction.
+`IndexedDbStore` combines two of them only to change the settings: read, then `replaceMeta`, which compares with what was read.
 
 | Object store | Key | Content |
 |--------------|-----|---------|

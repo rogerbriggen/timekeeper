@@ -62,7 +62,7 @@ A Razor class library with the complete user interface, independent of the host.
 | `Layout` | `MainLayout` with navigation, banners and toasts. |
 | `Components` | Shared parts, for example `DayList`, `EntryDialog`, and `LiveComponent` as the base of the pages which show time. |
 | `Services` | Application services between the pages and `Core`, for example `EntryService` and `SyncService`. |
-| `Platform` | `IPlatform`: what the UI needs from its host in addition to the stores. |
+| `Platform` | What the UI needs from its host in addition to the stores: `IPlatform`, and `ISyncLock` to coordinate several tabs. |
 | `Resources` | Texts in English (`Texts.resx`) and German (`Texts.de.resx`). |
 | `wwwroot` | `timekeeper.css`, the styles of the app. |
 
@@ -78,6 +78,7 @@ The host for the browser. It is the only place which knows that the app runs in 
 | `Program.cs` | Entry point: registers the services, loads the settings, sets the language, starts the app. |
 | `IndexedDbStore.cs`, `js/store.js` | `IEntryStore` and `ISettingsStore` with IndexedDB. |
 | `WebPlatform.cs`, `js/platform.js` | `IPlatform`: file download, clipboard, dialogs, resume events. |
+| `WebSyncLock.cs`, `js/sync-lock.js` | `ISyncLock` with the Web Locks API, which all tabs share. |
 | `js/update.js` | Registers the service worker and reports new versions. |
 | `service-worker.js`, `service-worker.published.js` | The first does nothing and is for development; the second makes the published app work offline. |
 | `index.html`, `manifest.webmanifest`, `icons` | Start page and data for the installation as a PWA. |

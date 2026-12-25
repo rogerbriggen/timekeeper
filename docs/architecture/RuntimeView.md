@@ -182,6 +182,7 @@ sequenceDiagram
     P-->>U: timestamp, undo
 
     Note over Sy: 2 seconds later, so that several<br/>changes lead to one run
+    Sy->>Sy: wait until no other tab syncs
     Sy->>Sy: read the settings again,<br/>another tab may have changed them
     Sy->>St: state, dirty entries
     Sy->>API: POST /api/v1/sync
@@ -216,15 +217,18 @@ sequenceDiagram
         C->>API: DatasetId, cursor, changes
         alt the data set is another one
             API-->>C: ResetRequired and the new DatasetId
-            C->>St: mark all entries dirty, cursor = 0
+            C->>St: if the sync state is unchanged:<br/>mark all entries dirty, cursor = 0
             Note over C: start again, at most once per run
         else normal case
             API->>API: apply changes, assign revisions
             API-->>C: entries above the cursor, new cursor, HasMore
-            C->>St: store entries and cursor<br/>in one transaction
+            C->>St: if the sync state is unchanged:<br/>store entries and cursor<br/>in one transaction
         end
     end
 ```
+
+If the sync state has changed, another tab has synced in the meantime. The store then ignores the response and the client asks again, see
+[Several tabs of a device](DomainAndSync.md#several-tabs-of-a-device).
 
 A reset happens if the device syncs with another server, or if the database was replaced or restored. The devices then fill the
 server again, which is why a new database can start empty. Only old entries with a [date outside the limits](DomainAndSync.md#dates-outside-the-limits)
