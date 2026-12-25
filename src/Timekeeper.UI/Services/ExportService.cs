@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.Localization;
+using Timekeeper.Core.Calculation;
 using Timekeeper.Core.Export;
 using Timekeeper.UI.Platform;
 using Timekeeper.UI.Resources;
@@ -9,6 +10,7 @@ namespace Timekeeper.UI.Services;
 public enum ExportFormat
 {
     Excel,
+    Pdf,
     Csv,
     Json,
 }
@@ -23,6 +25,7 @@ public sealed class ExportService(EntryService entries, IPlatform platform, Time
         var (extension, contentType, content) = format switch
         {
             ExportFormat.Excel => ("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", XlsxExporter.Export(export, ExcelTexts())),
+            ExportFormat.Pdf => ("pdf", "application/pdf", PdfExporter.Export(export, ReportTexts(from, to), CultureInfo.CurrentCulture, time.GetLocalNow())),
             ExportFormat.Csv => ("csv", "text/csv;charset=utf-8", CsvExporter.Export(export)),
             _ => ("json", "application/json", JsonExporter.Export(export, time.GetUtcNow())),
         };
@@ -31,6 +34,27 @@ public sealed class ExportService(EntryService entries, IPlatform platform, Time
         await platform.SaveFileAsync(name, contentType, content);
         return name;
     }
+
+    private PdfTexts ReportTexts(DateOnly from, DateOnly to) => new()
+    {
+        Title = (from, to) == Periods.Month(from)
+            ? texts["PdfTitle", Format.Month(from)]
+            : from == to ? texts["PdfTitle", Format.ShortDate(from)]
+            : texts["PdfTitleRange", Format.ShortDate(from), Format.ShortDate(to)],
+        Date = texts["Date"],
+        Times = texts["PdfTimes"],
+        Note = texts["Note"],
+        Worked = texts["Worked"],
+        Target = texts["Target"],
+        Difference = texts["Difference"],
+        Total = texts["Total"],
+        StateRunning = texts["StateRunning"],
+        StateIncomplete = texts["StateIncomplete"],
+        // The exporter fills in the placeholders.
+        Page = texts["PdfPage"],
+        Created = texts["PdfCreated"],
+        InactiveOmitted = texts["PdfInactiveOmitted"],
+    };
 
     private ExportTexts ExcelTexts() => new()
     {

@@ -50,3 +50,11 @@ Use case: geofencing adds a timestamp when arriving at or leaving a place. The t
 - Activating it uses the time that was sent. Editing it sets a time by hand and activates it as well. It can also be deleted.
 - It can be sent with the link `/add?inactive=true` and with the backend call (`"inactive": true`).
 - It is synced and exported like any other timestamp, marked as inactive.
+
+## Extension: PDF export (2026-12-24)
+
+It must be possible to export a period, for example a whole month, as PDF.
+
+- The PDF is an A4 report with one row per day: date, times, note, worked time, target and difference, followed by the total. A normal month fits on one page.
+- It is available on the export page for any range, and in the month view with one button for the month shown.
+- Inactive timestamps are not listed, but their number is mentioned.

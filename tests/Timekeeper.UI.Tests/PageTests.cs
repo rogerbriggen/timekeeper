@@ -360,6 +360,19 @@ public sealed class PeriodPageTests : AppContextBase
         var weeks = page.FindAll(".week-total").Select(w => w.QuerySelector(".num")!.LastChild!.TextContent.Trim());
         Assert.Equal(["0:00", "0:00", "9:00", "4:00", "0:00"], weeks);
     }
+
+    [Fact]
+    public async Task The_shown_month_is_exported_as_pdf()
+    {
+        await SeedDay(14, 8, 17);
+        var page = Render<MonthPage>(p => p.Add(x => x.DateText, "2026-11-10"));
+
+        page.WaitForElement(".export-pdf").Click();
+
+        page.WaitForAssertion(() => Assert.Equal("timekeeper_2026-11-01_2026-11-30.pdf", Assert.Single(Platform.SavedFiles)));
+        Assert.Contains("timekeeper_2026-11-01_2026-11-30.pdf", Get<ToastService>().Current!.Message);
+        Assert.Empty(page.FindAll(".error"));
+    }
 }
 
 public sealed class SettingsPageTests : AppContextBase

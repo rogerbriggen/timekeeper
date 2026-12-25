@@ -141,6 +141,7 @@ public sealed class ExportServiceTests : AppContextBase
 {
     [Theory]
     [InlineData(ExportFormat.Excel, "timekeeper_2026-12-01_2026-12-31.xlsx")]
+    [InlineData(ExportFormat.Pdf, "timekeeper_2026-12-01_2026-12-31.pdf")]
     [InlineData(ExportFormat.Csv, "timekeeper_2026-12-01_2026-12-31.csv")]
     [InlineData(ExportFormat.Json, "timekeeper_2026-12-01_2026-12-31.json")]
     public async Task The_file_is_named_after_the_range(ExportFormat format, string expected)

@@ -1,5 +1,7 @@
 @page "/month/{DateText}"
 @inherits LiveComponent
+@inject ExportService Exporter
+@inject ToastService Toasts
 @inject IStringLocalizer<Texts> L
 
 <PageTitle>@L["View_month"] – Timekeeper</PageTitle>
@@ -9,6 +11,14 @@
     <PeriodNav Current="month" Date="_date" Today="_today" Title="@Format.Month(month.From)" />
 
     <Totals Period="month" Label="@L["MonthTotal"]" />
+
+    <div class="actions">
+        <button type="button" class="button export-pdf" disabled="@_busy" @onclick="() => ExportAsync(month)">@L["MonthAsPdf"]</button>
+    </div>
+    @if (_error)
+    {
+        <p class="error" role="alert">@L["ErrorExport"]</p>
+    }
 
     @foreach (var week in Weeks(month))
     {
@@ -30,6 +40,8 @@
     private PeriodSummary? _month;
     private DateOnly _date;
     private DateOnly _today;
+    private bool _busy;
+    private bool _error;
 
     [Parameter] public string? DateText { get; set; }
 
@@ -40,6 +52,24 @@
         var (from, to) = Periods.Month(date);
         var data = await Entries.LoadAsync(from, to);
         return () => (_month, _date, _today) = (data.Summary, date, today);
+    }
+
+    private async Task ExportAsync(PeriodSummary month)
+    {
+        _busy = true;
+        _error = false;
+        try
+        {
+            Toasts.Show(L["Exported", await Exporter.ExportAsync(month.From, month.To, ExportFormat.Pdf)]);
+        }
+        catch (Exception)
+        {
+            _error = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     // The parts of the weeks which lie in this month.
