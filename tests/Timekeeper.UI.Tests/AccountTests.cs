@@ -62,6 +62,35 @@ public sealed class AccountTests : AppContextBase
         Assert.False(Backend.LastRequestHadKey);
     }
 
+    [Fact]
+    public void After_the_sign_in_the_key_is_no_longer_stored()
+    {
+        Store.Settings = Store.Settings with
+        {
+            Language = "de",
+            Sync = new SyncSettings { Enabled = true, ServerUrl = "https://sync.example", ApiKey = "test-key" },
+        };
+        Backend.Session = SignedIn;
+
+        var page = Open("ok");
+
+        page.WaitForElement(".sign-out");
+        Assert.Equal(new SyncSettings { Enabled = true, UseAccount = true }, Store.Settings.Sync);
+        Assert.Equal("de", Store.Settings.Language);
+    }
+
+    [Fact]
+    public void A_sign_in_which_cannot_be_checked_keeps_the_key()
+    {
+        EnableSync();
+        Backend.Unreachable = true;
+
+        var page = Open("ok");
+
+        page.WaitForElement("[role=alert]");
+        Assert.Equal(new SyncSettings { Enabled = true, ApiKey = "test-key" }, Store.Settings.Sync);
+    }
+
     [Theory]
     [InlineData("failed", true)]
     [InlineData("ok", false)]

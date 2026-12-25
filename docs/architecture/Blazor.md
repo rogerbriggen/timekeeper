@@ -124,7 +124,7 @@ flowchart LR
 | `EntryService` | All reading and changing of entries. Loads a period including its calculation, stores changes and requests a sync. |
 | `SettingsService` | Loads the settings once, saves changes one after the other. |
 | `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
-| `AccountService` | Entra sign-in and sign-out, asks the server for the session. |
+| `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in. |
 | `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. |
 | `ToastService` | The current message; it disappears after 8 seconds. |
 
@@ -170,8 +170,10 @@ was read (`TryReplaceLocalAsync`), and otherwise repeats the change on the new v
 
 The time of the last change is stored as text with a fixed width, because a JavaScript number cannot hold it exactly.
 
-The API key is part of the settings and thus in the IndexedDB of the device. With the Entra sign-in, there is only a cookie which
-scripts cannot read.
+The API key is part of the settings and thus in the IndexedDB of the device, where scripts of the app can read it. It is not encrypted,
+because the key for that would have to be in the browser as well. With the Entra sign-in, there is only a cookie which scripts cannot
+read: `AccountService` removes the API key as soon as the sign-in has succeeded. Without Entra, emptying the field in the settings
+removes it.
 
 ## Offline support and installation
 

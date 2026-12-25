@@ -293,7 +293,7 @@ sequenceDiagram
         S-->>A: session cookie, redirect to<br/>/settings?signin=ok
         A->>S: GET /api/v1/session
         S-->>A: signed in, name
-        A->>A: use the account<br/>for the sync
+        A->>A: use the account for the sync,<br/>remove the API key
         A->>S: POST /api/v1/sync, cookie
     else another account or an error
         S-->>A: redirect to<br/>/settings?signin=failed

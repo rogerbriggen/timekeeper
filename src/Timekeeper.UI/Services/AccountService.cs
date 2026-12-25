@@ -29,7 +29,7 @@ public sealed class AccountService(HttpClient http, SettingsService settings, Na
     /// <summary>Leaves the app; the backend returns to the settings page.</summary>
     public void SignIn() => navigation.NavigateTo(ApiRoutes.SignIn, forceLoad: true);
 
-    /// <summary>Uses the session for the sync from now on. False if there is none.</summary>
+    /// <summary>Uses the session for the sync from now on and removes the API key. False if there is no session.</summary>
     public async Task<bool> CompleteSignInAsync()
     {
         if (await GetSessionAsync() is not { IsSignedIn: true })
@@ -37,7 +37,11 @@ public sealed class AccountService(HttpClient http, SettingsService settings, Na
             return false;
         }
 
-        await settings.UpdateAsync(s => s with { Sync = s.Sync with { Enabled = true, UseAccount = true, ServerUrl = null } });
+        // The key is not needed any more, and scripts could read it, unlike the cookie of the session.
+        await settings.UpdateAsync(s => s with
+        {
+            Sync = s.Sync with { Enabled = true, UseAccount = true, ServerUrl = null, ApiKey = null },
+        });
         return true;
     }
 
