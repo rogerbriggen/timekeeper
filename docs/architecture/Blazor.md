@@ -122,7 +122,7 @@ flowchart LR
 | Service | Task |
 |---------|------|
 | `EntryService` | All reading and changing of entries. Loads a period including its calculation, stores changes and requests a sync. |
-| `SettingsService` | Loads the settings once, saves changes one after the other. |
+| `SettingsService` | Keeps the settings of this tab, saves changes one after the other, and reads them again before each sync. |
 | `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
 | `AccountService` | Entra sign-in and sign-out, asks the server for the session. |
 | `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. |
@@ -141,6 +141,7 @@ flowchart LR
     e3["IPlatform.Resumed<br/>app visible or online again"] --> live
     e4["Timer<br/>every 15 seconds"] --> live
     e5["New route parameters"] --> live
+    e6["SettingsService.Changed<br/>settings changed, also in another tab"] --> live
     live["LiveComponent"] --> fetch["FetchAsync() of the page"]
     fetch --> latest{"still the<br/>latest load?"}
     latest -- yes --> render["show the data"]
@@ -152,6 +153,15 @@ so that an older load which finishes late cannot overwrite a newer one.
 
 A change of an existing entry can meet a running sync. `EntryService` therefore stores it only if the entry is still the version which
 was read (`TryReplaceLocalAsync`), and otherwise repeats the change on the new version.
+
+## Several tabs
+
+All tabs of a browser share the storage, but each one has its own services. `SyncService` therefore reads the settings again before each
+sync (`SettingsService.ReloadAsync`), so that a tab does not go on using a server, a key or an account which was changed in another one.
+If something differs, `SettingsService.Changed` lets `SettingsPage` and the pages with times show it.
+
+A tab learns of such a change only with its next sync, because the tabs do not notify each other. A sync which is already running
+finishes with the settings it has started with.
 
 ## Storage in the browser
 

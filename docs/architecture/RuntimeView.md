@@ -181,6 +181,7 @@ sequenceDiagram
     P-->>U: timestamp, undo
 
     Note over Sy: 2 seconds later, so that several<br/>changes lead to one run
+    Sy->>Sy: read the settings again,<br/>another tab may have changed them
     Sy->>St: state, dirty entries
     Sy->>API: POST /api/v1/sync
     API-->>Sy: accepted entries and<br/>changes of other devices

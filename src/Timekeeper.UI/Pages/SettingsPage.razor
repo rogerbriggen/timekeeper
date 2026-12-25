@@ -171,6 +171,7 @@
     protected override async Task OnInitializedAsync()
     {
         Sync.StateChanged += Refresh;
+        Settings.Changed += ShowSettings;
         _settings = await Settings.GetAsync();
         _workday = DurationFormat.Format(_settings.Work.WorkdayMinutes);
         _server = _settings.Sync.ServerUrl;
@@ -286,5 +287,33 @@
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Sync.StateChanged -= Refresh;
+    // The settings can also come from another tab. An input which did not change keeps its text, which may be an invalid one.
+    private void ShowSettings() => _ = InvokeAsync(async () =>
+    {
+        if (_settings is not { } shown)
+        {
+            return;
+        }
+
+        _settings = await Settings.GetAsync();
+        if (_settings.Work.WorkdayMinutes != shown.Work.WorkdayMinutes)
+        {
+            _workday = DurationFormat.Format(_settings.Work.WorkdayMinutes);
+            _workdayError = false;
+        }
+
+        if (_settings.Sync.ServerUrl != shown.Sync.ServerUrl)
+        {
+            _server = _settings.Sync.ServerUrl;
+            _serverError = false;
+        }
+
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Sync.StateChanged -= Refresh;
+        Settings.Changed -= ShowSettings;
+    }
 }
