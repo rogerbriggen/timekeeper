@@ -29,7 +29,7 @@ public static class StampEndpoint
         }
         catch (ArgumentException)
         {
-            return Invalid($"The note must not be longer than {TimeEntry.MaxNoteLength} characters, and the entry must be valid.");
+            return Invalid($"The note must not be longer than {TimeEntry.MaxNoteLength} characters, and the year must be from {DateLimits.MinYear} to {DateLimits.MaxYear}.");
         }
         catch (BadHttpRequestException e)
         {

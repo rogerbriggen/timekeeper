@@ -37,11 +37,35 @@ public sealed class EntryService(
         StoreAsync(factory.NewDuration(date, minutes, note));
 
     /// <summary>The changing methods return null if the entry does not exist (anymore).</summary>
-    public Task<TimeEntry?> EditTimestampAsync(Guid id, DateOnly date, TimeOnly at, string? note) =>
-        ChangeAsync(id, e => e.IsDeleted ? null : factory.EditTimestamp(e, date, at, note));
+    /// <param name="shown">
+    /// The version which the user has edited. Sync can have stored a newer one since then, so only what differs from the
+    /// shown version is changed.
+    /// </param>
+    public Task<TimeEntry?> EditTimestampAsync(TimeEntry shown, DateOnly date, TimeOnly at, string? note) =>
+        ChangeAsync(shown.Id, e =>
+        {
+            if (e.IsDeleted)
+            {
+                return null;
+            }
 
-    public Task<TimeEntry?> EditDurationAsync(Guid id, DateOnly date, int minutes, string? note) =>
-        ChangeAsync(id, e => e.IsDeleted ? null : factory.EditDuration(e, date, minutes, note));
+            // Date and time belong together. Taking one from each version would give a point in time which nobody has entered.
+            var isMoved = date != shown.Date || !IsSameMinute(shown, at);
+            var (newDate, newTime) = !isMoved && e.Timestamp is { } current
+                ? (e.Date, TimeOnly.FromDateTime(current.DateTime))
+                : (date, at);
+
+            // Somebody who has seen an active timestamp and edits its note does not confirm one which was deactivated since then.
+            return factory.EditTimestamp(e, newDate, newTime, MergeNote(shown, e, note), activate: isMoved || shown.IsInactive);
+        });
+
+    /// <param name="shown">See <see cref="EditTimestampAsync"/>.</param>
+    public Task<TimeEntry?> EditDurationAsync(TimeEntry shown, DateOnly date, int minutes, string? note) =>
+        ChangeAsync(shown.Id, e => e.IsDeleted ? null : factory.EditDuration(
+            e,
+            date == shown.Date ? e.Date : date,
+            minutes == shown.DurationMinutes ? e.DurationMinutes ?? minutes : minutes,
+            MergeNote(shown, e, note)));
 
     public Task<TimeEntry?> DeleteAsync(Guid id) => ChangeAsync(id, e => e.IsDeleted ? null : factory.Delete(e));
 
@@ -55,6 +79,13 @@ public sealed class EntryService(
 
     private Task<TimeEntry?> SetInactiveAsync(Guid id, bool inactive) => ChangeAsync(id, e =>
         e is { IsDeleted: false, Kind: EntryKind.Timestamp } && e.IsInactive != inactive ? factory.SetInactive(e, inactive) : null);
+
+    private static bool IsSameMinute(TimeEntry entry, TimeOnly at) =>
+        entry.Timestamp is { } timestamp && timestamp.Hour == at.Hour && timestamp.Minute == at.Minute;
+
+    // The factory trims the note, so a difference in white space is not a change.
+    private static string? MergeNote(TimeEntry shown, TimeEntry current, string? note) =>
+        (note?.Trim() ?? "") == (shown.Note?.Trim() ?? "") ? current.Note : note;
 
     // Sync can store a newer version between reading and writing. The change is then repeated on that version;
     // otherwise it could be older than what it replaces, and the backend would discard it.

@@ -5,7 +5,7 @@ using Timekeeper.Server.Data;
 
 namespace Timekeeper.Server.Sync;
 
-public sealed class SyncService(UserDataWriter writer)
+public sealed class SyncService(UserDataWriter writer, ILogger<SyncService> logger)
 {
     /// <summary>The request must have passed <see cref="SyncRequestValidator"/>.</summary>
     public Task<SyncResponse> SyncAsync(string userId, SyncRequest request, CancellationToken ct) =>
@@ -38,8 +38,11 @@ public sealed class SyncService(UserDataWriter writer)
             return new SyncResponse(user.DatasetId, false, cursor, rows.Count > SyncLimits.PageSize, changes);
         }, ct);
 
-    /// <summary>Last write wins. Returns the server version of each rejected entry which differs from it.</summary>
-    private static async Task<List<TimeEntry>> ApplyAsync(
+    /// <summary>
+    /// Last write wins, except that a date outside <see cref="DateLimits"/> never does. Returns the server version of each
+    /// rejected entry which differs from it.
+    /// </summary>
+    private async Task<List<TimeEntry>> ApplyAsync(
         TimekeeperDbContext db, UserRow user, IReadOnlyList<TimeEntry> changes, CancellationToken ct)
     {
         var ids = changes.Select(e => e.Id).ToList();
@@ -48,14 +51,29 @@ public sealed class SyncService(UserDataWriter writer)
             .ToDictionaryAsync(e => e.Id, ct);
 
         var losers = new List<TimeEntry>();
+        var outside = 0;
         foreach (var entry in changes)
         {
-            if (!existing.TryGetValue(entry.Id, out var row))
+            existing.TryGetValue(entry.Id, out var row);
+
+            // Rejecting the request instead would stop the sync of a device which still has such an entry from before the
+            // limits, because it would send it again and again. A deletion does no harm and has to reach the other devices.
+            var isOutside = !entry.IsDeleted && !DateLimits.Contains(entry.Date);
+            if (isOutside)
+            {
+                outside++;
+                if (row is null)
+                {
+                    continue;
+                }
+            }
+
+            if (row is null)
             {
                 row = new EntryRow { UserId = user.UserId, Id = entry.Id };
                 db.Entries.Add(row);
             }
-            else if (entry.ModifiedAt.UtcTicks <= row.ModifiedAtTicks)
+            else if (isOutside || entry.ModifiedAt.UtcTicks <= row.ModifiedAtTicks)
             {
                 var current = row.ToEntry();
                 if (!IsSame(current, entry))
@@ -67,6 +85,11 @@ public sealed class SyncService(UserDataWriter writer)
             }
 
             row.Apply(entry, ++user.LastRevision);
+        }
+
+        if (outside > 0)
+        {
+            logger.LogWarning("{Count} synced changes were ignored, because their date is outside the allowed years.", outside);
         }
 
         return losers;

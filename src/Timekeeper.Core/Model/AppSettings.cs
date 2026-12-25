@@ -22,4 +22,7 @@ public sealed record SyncSettings
 
     /// <summary>Uses the session of the signed-in Microsoft account instead of the API key.</summary>
     public bool UseAccount { get; init; }
+
+    /// <summary>Random id of the sign-in which the app has started last. Stored, because the app is loaded again afterwards.</summary>
+    public Guid? SignInAttempt { get; init; }
 }

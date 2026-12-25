@@ -41,7 +41,7 @@ The domain. It has no UI, no browser, no database and no NuGet package, so it ru
 
 | Folder | Content | Important types |
 |--------|---------|-----------------|
-| `Model` | Entries and settings, and the only place which creates or changes entries. | `TimeEntry`, `EntryFactory`, `TimeEntryValidator`, `AppSettings`, `WorkSettings` |
+| `Model` | Entries and settings, and the only place which creates or changes entries. | `TimeEntry`, `EntryFactory`, `TimeEntryValidator`, `DateLimits`, `AppSettings`, `WorkSettings` |
 | `Calculation` | Pairs timestamps and sums up days and periods. | `WorkCalculator`, `DaySummary`, `PeriodSummary`, `Periods`, `DurationFormat` |
 | `Storage` | Interfaces of the local store; each host implements them. | `IEntryStore`, `ISettingsStore`, `SyncState` |
 | `Sync` | Client side of the sync, and the contract which app and server share. | `SyncClient`, `ISyncAuthenticator`, `ApiRoutes`, `SyncRequest`, `SyncResponse`, `CoreJsonContext` |
@@ -90,7 +90,7 @@ The backend: sync API, stamp endpoint, sign-in and database access. It also serv
 
 | Folder | Content |
 |--------|---------|
-| `Auth` | API key, Entra sign-in, session endpoints, `ICurrentUser`. |
+| `Auth` | API keys, Entra sign-in, session endpoints, `ICurrentUser`. |
 | `Data` | EF Core contexts, entities, migrations and the single write path `UserDataWriter`. |
 | `Hosting` | CORS and response headers, including the security headers. |
 | `Options` | `TimekeeperOptions` and its validation when the server starts. |

@@ -2,3 +2,6 @@
 *.db
 *.db-shm
 *.db-wal
+
+# Keys which protect the sessions of the Entra sign-in, by default next to the database.
+key-*.xml

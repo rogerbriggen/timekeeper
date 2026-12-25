@@ -109,13 +109,15 @@
   <data name="Save" xml:space="preserve"><value>Speichern</value></data>
   <data name="SavedAutomatically" xml:space="preserve"><value>Änderungen werden automatisch gespeichert.</value></data>
   <data name="SavedOnDay" xml:space="preserve"><value>Gespeichert am {0}.</value></data>
+  <data name="ServerChanged" xml:space="preserve"><value>Der Server wurde geändert. Die Synchronisation wurde ausgeschaltet und der bisherige Zugang entfernt. Richte den Zugang zu diesem Server ein und schalte die Synchronisation dann wieder ein.</value></data>
+  <data name="ServerChangedElsewhere" xml:space="preserve"><value>Die Serveradresse wurde in einem anderen Fenster geändert. Bitte prüfe sie und wiederhole deine Eingabe.</value></data>
   <data name="ServerUrl" xml:space="preserve"><value>Serveradresse</value></data>
   <data name="ServerUrlSameOrigin" xml:space="preserve"><value>leer = Server dieser App</value></data>
   <data name="Shortcut1" xml:space="preserve"><value>Aktiviere oben die Synchronisation und gib den API-Schlüssel ein.</value></data>
   <data name="Shortcut2" xml:space="preserve"><value>Öffne auf dem iPhone Kurzbefehle, erstelle einen neuen Kurzbefehl und füge die Aktion „Inhalte von URL abrufen“ hinzu.</value></data>
   <data name="Shortcut3" xml:space="preserve"><value>URL:</value></data>
   <data name="Shortcut4" xml:space="preserve"><value>Klappe die Aktion auf und setze die Methode auf POST.</value></data>
-  <data name="Shortcut5" xml:space="preserve"><value>Füge diesen Header mit deinem API-Schlüssel als Wert hinzu:</value></data>
+  <data name="Shortcut5" xml:space="preserve"><value>Füge diesen Header hinzu. Sein Wert ist der Schlüssel für Zeitstempel, falls der Server einen hat, sonst der API-Schlüssel:</value></data>
   <data name="Shortcut6" xml:space="preserve"><value>Benenne den Kurzbefehl und starte ihn vom Home-Bildschirm, mit Siri oder in einer Automation.</value></data>
   <data name="ShortcutsTitle" xml:space="preserve"><value>iPhone-Kurzbefehle</value></data>
   <data name="SignAdd" xml:space="preserve"><value>Addieren</value></data>
@@ -149,6 +151,7 @@
   <data name="SyncNow" xml:space="preserve"><value>Jetzt synchronisieren</value></data>
   <data name="SyncOffline" xml:space="preserve"><value>Der Server ist nicht erreichbar.</value></data>
   <data name="SyncRunning" xml:space="preserve"><value>Synchronisiert …</value></data>
+  <data name="SyncSendsAll" xml:space="preserve"><value>Nach dem Einschalten werden alle Einträge dieses Geräts an den Server unten gesendet.</value></data>
   <data name="SyncServerError" xml:space="preserve"><value>Der Server meldet einen Fehler.</value></data>
   <data name="SyncSuccess" xml:space="preserve"><value>Synchronisiert.</value></data>
   <data name="SyncUnauthorized" xml:space="preserve"><value>Der Server hat den API-Schlüssel abgelehnt.</value></data>

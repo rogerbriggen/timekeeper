@@ -10,16 +10,14 @@ public sealed class TimekeeperOptionsValidator : IValidateOptions<TimekeeperOpti
     {
         var errors = new List<string>();
         var key = options.ApiKey?.Trim() ?? "";
+        var stampKey = options.StampApiKey?.Trim() ?? "";
+        ValidateKey(nameof(TimekeeperOptions.ApiKey), key, errors);
+        ValidateKey(nameof(TimekeeperOptions.StampApiKey), stampKey, errors);
 
-        // Messages must never contain the key.
-        if (key.Length > 0 && key.Length < TimekeeperOptions.MinApiKeyLength)
+        // Otherwise the key in an automation would give access to everything, although it seems to be restricted.
+        if (stampKey.Length > 0 && stampKey == key)
         {
-            errors.Add($"Timekeeper:ApiKey must have at least {TimekeeperOptions.MinApiKeyLength} characters.");
-        }
-
-        if (key.Any(c => c is < ' ' or > '~'))
-        {
-            errors.Add("Timekeeper:ApiKey may only contain printable ASCII characters.");
+            errors.Add("Timekeeper:StampApiKey must differ from Timekeeper:ApiKey.");
         }
 
         if (string.IsNullOrWhiteSpace(options.UserId))
@@ -68,6 +66,20 @@ public sealed class TimekeeperOptionsValidator : IValidateOptions<TimekeeperOpti
         }
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
+    }
+
+    // Messages must never contain the key.
+    private static void ValidateKey(string setting, string key, List<string> errors)
+    {
+        if (key.Length > 0 && key.Length < TimekeeperOptions.MinApiKeyLength)
+        {
+            errors.Add($"{TimekeeperOptions.Section}:{setting} must have at least {TimekeeperOptions.MinApiKeyLength} characters.");
+        }
+
+        if (key.Any(c => c is < ' ' or > '~'))
+        {
+            errors.Add($"{TimekeeperOptions.Section}:{setting} may only contain printable ASCII characters.");
+        }
     }
 
     private static void ValidateSqlServer(TimekeeperOptions options, List<string> errors)

@@ -11,7 +11,11 @@ public sealed class TimekeeperOptions
     public const string Section = "Timekeeper";
     public const int MinApiKeyLength = 16;
 
+    /// <summary>Key for the whole API.</summary>
     public string ApiKey { get; set; } = "";
+
+    /// <summary>Optional key which can only add timestamps, for automations such as iPhone Shortcuts.</summary>
+    public string StampApiKey { get; set; } = "";
 
     public string UserId { get; set; } = "default";
 

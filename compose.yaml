@@ -5,8 +5,10 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # From the environment or a .env file. At least 16 characters; without it every API call is rejected.
+      # From the environment or a .env file. At least 16 characters; without it only the Entra sign-in below can sync.
       Timekeeper__ApiKey: ${TIMEKEEPER_API_KEY:-}
+      # Optional second key, which can only add timestamps. For iPhone Shortcuts and other automations.
+      Timekeeper__StampApiKey: ${TIMEKEEPER_STAMP_API_KEY:-}
       Timekeeper__TimeZone: ${TIMEKEEPER_TIMEZONE:-Europe/Zurich}
       # Optional sign-in with Microsoft Entra ID, see docs/Azure.md. Set all three or none.
       Timekeeper__Entra__TenantId: ${TIMEKEEPER_ENTRA_TENANT_ID:-}

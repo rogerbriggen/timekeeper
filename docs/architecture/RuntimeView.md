@@ -128,7 +128,7 @@ flowchart LR
 ```
 
 - The server must allow the origin of the app in `Timekeeper:AllowedOrigins`.
-- Only the API key works. The cookie of the Entra sign-in is valid only for the app which the server itself provides.
+- The sync works only with the API key. The cookie of the Entra sign-in is valid only for the app which the server itself provides.
 
 ## Scenarios
 
@@ -182,6 +182,7 @@ sequenceDiagram
     P-->>U: timestamp, undo
 
     Note over Sy: 2 seconds later, so that several<br/>changes lead to one run
+    Sy->>Sy: read the settings again,<br/>another tab may have changed them
     Sy->>St: state, dirty entries
     Sy->>API: POST /api/v1/sync
     API-->>Sy: accepted entries and<br/>changes of other devices
@@ -226,7 +227,9 @@ sequenceDiagram
 ```
 
 A reset happens if the device syncs with another server, or if the database was replaced or restored. The devices then fill the
-server again, which is why a new database can start empty.
+server again, which is why a new database can start empty. Only old entries with a [date outside the limits](DomainAndSync.md#dates-outside-the-limits)
+are not taken over. After a change of the server address the user has to turn on the sync again first, see
+[Domain and sync rules](DomainAndSync.md#sync).
 
 ### Timestamp from a link
 
@@ -263,7 +266,7 @@ sequenceDiagram
     participant DB as Database
     participant App as App
 
-    X->>API: POST /api/v1/stamps<br/>with X-Api-Key
+    X->>API: POST /api/v1/stamps<br/>with the stamp key in X-Api-Key
     API->>API: StampService creates the entry,<br/>without a time: now in the<br/>configured time zone
     API->>DB: new entry with the next revision
     API-->>X: 201 with the entry
@@ -272,7 +275,8 @@ sequenceDiagram
     API-->>App: the new entry
 ```
 
-Each call creates a new entry, also if it is repeated.
+Each call creates a new entry, also if it is repeated. The shortcut should have the stamp key (`Timekeeper:StampApiKey`), which cannot
+read or change anything; the API key works as well.
 
 ### Sign-in with Entra ID
 
@@ -284,17 +288,19 @@ sequenceDiagram
     participant M as Entra ID
 
     U->>A: Sign in with Microsoft
-    A->>S: GET /api/auth/signin
+    A->>A: store a random id<br/>of this attempt
+    A->>S: GET /api/auth/signin?attempt=id
     S-->>A: redirect to Entra
     A->>M: sign-in page
     U->>M: account and second factor
     M-->>S: ID token, by form post to<br/>/api/auth/callback
     S->>S: check the token,<br/>compare the object id
     alt the configured account
-        S-->>A: session cookie, redirect to<br/>/settings?signin=ok
+        S-->>A: session cookie, redirect to<br/>/settings?signin=ok&attempt=id
+        A->>A: compare the id
         A->>S: GET /api/v1/session
         S-->>A: signed in, name
-        A->>A: use the account<br/>for the sync
+        A->>A: use the account for the sync,<br/>remove the API key
         A->>S: POST /api/v1/sync, cookie
     else another account or an error
         S-->>A: redirect to<br/>/settings?signin=failed
