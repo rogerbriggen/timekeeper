@@ -101,6 +101,57 @@ public class ExportTests
         Assert.Contains(";Duration;2026-12-23;;;-30;;", lines[3]);
     }
 
+    [Theory]
+    [InlineData("=1+1", "'=1+1")]
+    [InlineData("+1", "'+1")]
+    [InlineData("-30", "'-30")]
+    [InlineData("@SUM(A1)", "'@SUM(A1)")]
+    [InlineData("\t=1+1", "'\t=1+1")]
+    [InlineData("\tx", "'\tx")]
+    [InlineData("\rx", "\"'\rx\"")]
+    [InlineData("\nx", "\"'\nx\"")]
+    [InlineData("  =1+1", "'  =1+1")]
+    [InlineData("\uff1d1+1", "'\uff1d1+1")]
+    [InlineData("=HYPERLINK(\"http://x\";\"y\")", "\"'=HYPERLINK(\"\"http://x\"\";\"\"y\"\")\"")]
+    [InlineData("a=1+1", "a=1+1")]
+    [InlineData("in-office @home", "in-office @home")]
+    [InlineData("'quoted'", "'quoted'")]
+    [InlineData(" ", " ")]
+    [InlineData("", "")]
+    public void CsvNotesAreNeverFormulas(string note, string expected)
+    {
+        // Set directly, because synced entries do not pass through the trimming of EntryFactory.
+        var entry = Amount(Today, -30) with { Note = note };
+
+        Assert.Equal(
+            $"{entry.Id};Duration;2026-12-24;;;-30;{expected};2026-12-24T13:30:45.123Z;false\r\n",
+            CsvRows(entry));
+    }
+
+    [Fact]
+    public void CsvNeutralizesOnlyTheNote()
+    {
+        var east = At(Today, 8, 0, "=1+1");
+        var west = east with { Timestamp = new DateTimeOffset(2026, 12, 24, 8, 0, 0, TimeSpan.FromHours(-5)) };
+
+        Assert.Equal($"{east.Id};Timestamp;2026-12-24;08:00;+01:00;;'=1+1;2026-12-24T13:30:45.123Z;false\r\n", CsvRows(east));
+        Assert.Equal($"{west.Id};Timestamp;2026-12-24;08:00;-05:00;;'=1+1;2026-12-24T13:30:45.123Z;false\r\n", CsvRows(west));
+    }
+
+    [Fact]
+    public void JsonAndXlsxKeepNotesWhichLookLikeFormulas()
+    {
+        var data = Single(At(Today, 8, 0, "=1+1"));
+
+        var document = JsonSerializer.Deserialize(JsonExporter.Export(data), CoreJsonContext.Default.JsonExportDocument)!;
+        Assert.Equal("=1+1", Assert.Single(document.Entries).Note);
+        using var stream = new MemoryStream(XlsxExporter.Export(data, new ExportTexts()));
+        using var workbook = SpreadsheetDocument.Open(stream, false);
+        var note = Cells(workbook.WorkbookPart!, "rId2")["E2"];
+        Assert.Equal("=1+1", note.InnerText);
+        Assert.Null(note.CellFormula);
+    }
+
     [Fact]
     public void InactiveTimestampsAreMarked()
     {
@@ -150,6 +201,16 @@ public class ExportTests
         Assert.Contains("\"Monday\"", json);
         Assert.Equal(504, read.Work.WorkdayMinutes);
         Assert.Equal([DayOfWeek.Monday], read.Work.Workdays);
+    }
+
+    private static ExportData Single(TimeEntry entry) =>
+        new(new WorkCalculator(Clock()).SummarizePeriod(Today, Today, [entry], new WorkSettings(), Today), [entry]);
+
+    /// <summary>The CSV of a single entry without byte order mark and header.</summary>
+    private static string CsvRows(TimeEntry entry)
+    {
+        var text = Encoding.UTF8.GetString(CsvExporter.Export(Single(entry)));
+        return text[(text.IndexOf("\r\n", StringComparison.Ordinal) + 2)..];
     }
 
     private static Dictionary<string, Cell> Cells(WorkbookPart workbook, string id) =>
