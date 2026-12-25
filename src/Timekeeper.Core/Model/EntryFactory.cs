@@ -5,10 +5,13 @@ public sealed class EntryFactory(TimeProvider time)
 {
     private readonly TimeProvider _clock = time;
 
-    public TimeEntry NewTimestamp(string? note = null, bool inactive = false)
+    public TimeEntry NewTimestamp(string? note = null, bool inactive = false) => NewTimestamp(_clock.GetUtcNow(), note, inactive);
+
+    /// <summary>For a known instant. Unlike a local time, it is unique also when the clocks go back.</summary>
+    public TimeEntry NewTimestamp(DateTimeOffset instant, string? note = null, bool inactive = false)
     {
-        var now = TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), _clock.LocalTimeZone);
-        var timestamp = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute));
+        var local = TimeZoneInfo.ConvertTime(instant, _clock.LocalTimeZone);
+        var timestamp = local.AddTicks(-(local.Ticks % TimeSpan.TicksPerMinute));
         return Timestamp(DateOnly.FromDateTime(timestamp.DateTime), timestamp, note, inactive);
     }
 

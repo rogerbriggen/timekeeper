@@ -30,6 +30,9 @@ public sealed class EntryService(
     public Task<TimeEntry> StampNowAsync(string? note = null, bool inactive = false) =>
         StoreAsync(factory.NewTimestamp(note, inactive));
 
+    public Task<TimeEntry> StampAsync(DateTimeOffset instant, string? note, bool inactive = false) =>
+        StoreAsync(factory.NewTimestamp(instant, note, inactive));
+
     public Task<TimeEntry> AddTimestampAsync(DateOnly date, TimeOnly at, string? note, bool inactive = false) =>
         StoreAsync(factory.NewTimestamp(date, at, note, inactive));
 

@@ -146,6 +146,44 @@ public sealed class LinkLimitTests : AppContextBase
         Assert.Equal(new DateTimeOffset(2026, 12, 24, 15, 0, 0, TimeSpan.Zero), Assert.Single(Store.All, e => e.Note == "A&B").Timestamp);
     }
 
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(1, 1)]
+    public void The_question_keeps_the_instant_of_a_time_which_occurs_twice(int hour, int offset)
+    {
+        // 02:30 in Zurich, before and after the clocks go back.
+        Time.SetLocalTimeZone(TimeZoneInfo.FindSystemTimeZoneById("Europe/Zurich"));
+        Time.AdjustTime(new DateTimeOffset(2026, 10, 25, hour, 30, 0, TimeSpan.Zero));
+        UseUp();
+        var expected = new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.FromHours(offset));
+
+        Open("?note=first").Find(".confirm button").Click();
+        Open("?note=second");
+        Time.Advance(TimeSpan.FromHours(8));
+        var again = Render<AddPage>();
+        Assert.Contains("02:30", again.Find(".confirm").TextContent);
+        again.Find(".confirm button").Click();
+
+        foreach (var note in new[] { "first", "second" })
+        {
+            var timestamp = Assert.Single(Store.All, e => e.Note == note).Timestamp!.Value;
+            Assert.True(timestamp.EqualsExact(expected), $"{note}: {timestamp}");
+        }
+    }
+
+    [Theory]
+    [InlineData("true")]
+    [InlineData("")]
+    [InlineData("0001-01-01T00:00:00%2B00:00")]
+    [InlineData("9999-12-31T23:59:59%2B00:00")]
+    public void A_foreign_value_of_confirm_only_leads_to_the_question(string value)
+    {
+        var page = Open("?confirm=" + value);
+
+        Assert.Empty(Store.All);
+        Assert.Contains("24. Dezember 2026, 15:00", page.Find(".confirm").TextContent);
+    }
+
     [Fact]
     public void The_note_is_shown_as_text()
     {

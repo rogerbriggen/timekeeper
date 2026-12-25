@@ -16,11 +16,11 @@
     <p>@L["NothingAdded"]</p>
     <p><a class="button primary" href="">@L["GoToToday"]</a></p>
 }
-else if (_unconfirmed is { Date: { } date, Time: { } time } request)
+else if (_unconfirmed is { } request)
 {
     <section class="card confirm">
         <p role="status">@L["AddConfirm"]</p>
-        <p><strong>@Format.LongDate(date), @Format.Time(time)</strong></p>
+        <p><strong>@Format.LongDate(_shownDate), @Format.Time(_shownTime)</strong></p>
         @if (request.Inactive)
         {
             <p>@L["KindInactive"]</p>
@@ -42,8 +42,15 @@ else
 }
 
 @code {
+    private const string MomentFormat = "yyyy-MM-dd'T'HH:mm:sszzz";
+
     private string? _error;
     private AddRequest? _unconfirmed;
+
+    // The moment of a request without a time. The user confirms what is shown, not the moment of the click.
+    private DateTimeOffset? _openedAt;
+    private DateOnly _shownDate;
+    private TimeOnly _shownTime;
 
     [SupplyParameterFromQuery(Name = "date")] public string? Date { get; set; }
 
@@ -53,7 +60,10 @@ else
 
     [SupplyParameterFromQuery(Name = "inactive")] public string? Inactive { get; set; }
 
-    /// <summary>Set by this page when it asks. Any value means that the timestamp must not be added without asking.</summary>
+    /// <summary>
+    /// Set by this page when it asks: the moment at which a link without a time was opened, otherwise "true".
+    /// Any value means that the timestamp must not be added without asking.
+    /// </summary>
     [SupplyParameterFromQuery(Name = "confirm")] public string? Confirm { get; set; }
 
     // OnInitialized runs once per instance, so a re-render cannot add a second timestamp.
@@ -77,21 +87,40 @@ else
 
     private void Ask(AddRequest request)
     {
-        // The user confirms the time which is shown, not the one of the click.
-        var now = Clock.GetLocalNow().DateTime;
-        var time = request.Time ?? new TimeOnly(now.Hour, now.Minute);
-        _unconfirmed = request with { Date = request.Date ?? DateOnly.FromDateTime(now), Time = time };
+        if (request is { Date: { } date, Time: { } time })
+        {
+            (_shownDate, _shownTime) = (date, time);
+        }
+        else
+        {
+            var local = ReadMoment() ?? Clock.GetLocalNow();
+            _openedAt = local;
+            (_shownDate, _shownTime) = (DateOnly.FromDateTime(local.DateTime), TimeOnly.FromDateTime(local.DateTime));
+        }
+
+        _unconfirmed = request;
 
         // The page stays open now. Loaded again later, for example with the tabs of the last session, it must ask for the same
         // timestamp instead of adding one for that moment.
         Navigation.NavigateTo(
             Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
             {
-                ["date"] = Format.Iso(_unconfirmed.Date.Value),
-                ["time"] = time.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
-                ["confirm"] = "true",
+                ["date"] = request.Date is { } day ? Format.Iso(day) : null,
+                ["confirm"] = _openedAt?.ToString(MomentFormat, CultureInfo.InvariantCulture) ?? "true",
             }),
             replace: true);
+    }
+
+    // With the offset, because a local time occurs twice when the clocks go back.
+    private DateTimeOffset? ReadMoment()
+    {
+        if (!DateTimeOffset.TryParseExact(Confirm, MomentFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var moment))
+        {
+            return null;
+        }
+
+        var local = TimeZoneInfo.ConvertTime(moment, Clock.LocalTimeZone);
+        return DateLimits.Contains(DateOnly.FromDateTime(local.DateTime)) ? local : null;
     }
 
     private async Task ConfirmAsync()
@@ -111,7 +140,9 @@ else
         {
             entry = request is { Date: { } date, Time: { } time }
                 ? await Entries.AddTimestampAsync(date, time, request.Note, request.Inactive)
-                : await Entries.StampNowAsync(request.Note, request.Inactive);
+                : _openedAt is { } openedAt
+                    ? await Entries.StampAsync(openedAt, request.Note, request.Inactive)
+                    : await Entries.StampNowAsync(request.Note, request.Inactive);
         }
         catch (Exception)
         {
