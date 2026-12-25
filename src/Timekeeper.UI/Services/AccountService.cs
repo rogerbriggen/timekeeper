@@ -1,0 +1,51 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Components;
+using Timekeeper.Core.Model;
+using Timekeeper.Core.Sync;
+
+namespace Timekeeper.UI.Services;
+
+/// <summary>
+/// Sign-in with a Microsoft account, if the backend which serves this app offers it.
+/// The browser keeps the session in a cookie, the app only knows whether there is one.
+/// </summary>
+public sealed class AccountService(HttpClient http, SettingsService settings, NavigationManager navigation)
+{
+    /// <summary>Null if the backend cannot be reached or does not know this function.</summary>
+    public async Task<SessionInfo?> GetSessionAsync()
+    {
+        try
+        {
+            return await http.GetFromJsonAsync(ApiRoutes.Session, CoreJsonContext.Default.SessionInfo);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException or NotSupportedException)
+        {
+            // A static host without a backend answers with index.html or 404.
+            return null;
+        }
+    }
+
+    /// <summary>Leaves the app; the backend returns to the settings page.</summary>
+    public void SignIn() => navigation.NavigateTo(ApiRoutes.SignIn, forceLoad: true);
+
+    /// <summary>Uses the session for the sync from now on. False if there is none.</summary>
+    public async Task<bool> CompleteSignInAsync()
+    {
+        if (await GetSessionAsync() is not { IsSignedIn: true })
+        {
+            return false;
+        }
+
+        await settings.UpdateAsync(s => s with { Sync = s.Sync with { Enabled = true, UseAccount = true, ServerUrl = null } });
+        return true;
+    }
+
+    /// <exception cref="HttpRequestException">The session still exists, because the backend was not reached.</exception>
+    public async Task SignOutAsync()
+    {
+        using var response = await http.PostAsync(ApiRoutes.SignOut, null);
+        response.EnsureSuccessStatusCode();
+        await settings.UpdateAsync(s => s with { Sync = s.Sync with { UseAccount = false } });
+    }
+}

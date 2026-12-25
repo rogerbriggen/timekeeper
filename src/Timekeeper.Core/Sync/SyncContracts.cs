@@ -7,6 +7,9 @@ public static class ApiRoutes
 {
     public const string Sync = "/api/v1/sync";
     public const string Stamps = "/api/v1/stamps";
+    public const string Session = "/api/v1/session";
+    public const string SignIn = "/api/auth/signin";
+    public const string SignOut = "/api/auth/signout";
     public const string ApiKeyHeader = "X-Api-Key";
 }
 
@@ -28,6 +31,10 @@ public sealed record SyncRequest(Guid? DatasetId, long Cursor, IReadOnlyList<Tim
 /// Entries with a revision above the cursor, plus the current version of each pushed entry that lost a conflict.
 /// </param>
 public sealed record SyncResponse(Guid DatasetId, bool ResetRequired, long Cursor, bool HasMore, IReadOnlyList<TimeEntry> Changes);
+
+/// <param name="CanSignIn">The backend offers the sign-in with a Microsoft account.</param>
+/// <param name="Name">Display name of the signed-in user, if known.</param>
+public sealed record SessionInfo(bool CanSignIn, bool IsSignedIn, string? Name);
 
 /// <summary>Body of the stamp endpoint; every property is optional.</summary>
 /// <param name="Time">Time with UTC offset; the current time in the time zone of the server configuration if missing.</param>

@@ -19,4 +19,7 @@ public sealed record SyncSettings
     public string? ServerUrl { get; init; }
 
     public string? ApiKey { get; init; }
+
+    /// <summary>Uses the session of the signed-in Microsoft account instead of the API key.</summary>
+    public bool UseAccount { get; init; }
 }

@@ -4,7 +4,7 @@
 
 Track your working time with timestamps, manually entered hours, or both. Timekeeper is a Blazor WebAssembly app
 which works offline and can be installed as a PWA on iPhone, Windows and everywhere else a current browser runs.
-An optional ASP.NET Core backend keeps several devices in sync.
+An optional ASP.NET Core backend keeps several devices in sync, protected by an API key or a sign-in with Microsoft Entra ID.
 
 - **Stamp with one button.** The timestamps of a day are paired in/out alternately, and an open one keeps running.
 - **Add hours directly**, positive or negative, for example `-0:30` for a break.
@@ -40,6 +40,14 @@ variables into a `.env` file next to `compose.yaml`.
 
 **HTTPS is required** for installation, offline use and the clipboard on every device except `localhost`. Put a reverse
 proxy with a certificate in front (for example Caddy, Traefik or nginx) and set `TIMEKEEPER_FORWARDED_HEADERS=true`.
+Or let the included Caddy do it, which gets a certificate for your public host name:
+
+```powershell
+$env:TIMEKEEPER_HOST = "time.example.com"
+docker compose -f compose.yaml -f compose.https.yaml up -d --build
+```
+
+[docs/Azure.md](docs/Azure.md) describes how to run it securely in Azure and what it costs.
 
 ### Server configuration
 
@@ -52,10 +60,27 @@ Settings can come from `appsettings.json`, from environment variables (`Timekeep
 | `Timekeeper:TimeZone` | `Europe/Zurich` | Time zone for timestamps which the server creates itself. |
 | `Timekeeper:DatabasePath` | `data/timekeeper.db` | SQLite file; in Docker `/data/timekeeper.db`. |
 | `Timekeeper:AllowedOrigins` | empty | Origins allowed by CORS, needed only if the app is hosted separately from the server. |
+| `Timekeeper:Entra:TenantId`, `:ClientId`, `:UserObjectId` | empty | Optional sign-in with Entra ID, see below. Set all three or none. |
+
+### Sign-in with Microsoft Entra ID (optional)
+
+Instead of entering the API key you can sign in with your Microsoft account. Register an application in Entra ID:
+
+1. Supported accounts: only this organizational directory.
+2. Redirect URI of type *Web*: `https://<your server>/api/auth/callback` (for tests also `http://localhost:5080/api/auth/callback`).
+3. Under *Authentication*, allow *ID tokens*. A client secret is not needed.
+
+Set the three settings above to the directory (tenant) id, the application (client) id and the object id of your user.
+Only this user can sign in, and gets the same data as the API key. The app then shows *Sign in with Microsoft* under
+*Settings*. The sign-in lasts 90 days.
+
+The API key works as before, and iPhone shortcuts still need it. The sign-in is only available if the server also
+provides the app.
 
 ### Backup and restore
 
-Stop the server and copy the database file together with the `-wal` and `-shm` files, if there are any. After restoring
+Stop the server and copy the database file together with the `-wal` and `-shm` files, if there are any. The folder `keys`
+next to it exists only with Entra; without it everybody has to sign in again. After restoring
 an older copy, give the data set a new id, so that all devices upload their entries again instead of missing some:
 
 ```sql
@@ -79,7 +104,7 @@ Serve `publish/wwwroot` at the root of a domain, and answer unknown paths with `
 - **iPhone / iPad:** open the address in Safari, then *Share* → *Add to Home Screen*.
 - **Windows:** open the address in Edge or Chrome and choose *Install* in the address bar.
 
-Then turn on sync under *Settings* and enter the API key. Leave the server address empty if the server also provides the app.
+Then turn on sync under *Settings* and enter the API key, or sign in with Microsoft if the server offers it. Leave the server address empty if the server also provides the app.
 
 ## Links and shortcuts
 

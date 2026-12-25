@@ -2,6 +2,8 @@
 @implements IDisposable
 @inject SettingsService Settings
 @inject SyncService Sync
+@inject AccountService Account
+@inject NavigationManager Navigation
 @inject IPlatform Platform
 @inject IStringLocalizer<Texts> L
 
@@ -65,10 +67,34 @@
         {
             <p class="error" role="alert">@L["ErrorServerUrl"]</p>
         }
-        <label>
-            <span>@L["ApiKey"]</span>
-            <input type="password" name="api-key" autocomplete="off" value="@settings.Sync.ApiKey" @onchange="SetKeyAsync" />
-        </label>
+        @if (settings.Sync.UseAccount)
+        {
+            <p class="account">@(_session is { IsSignedIn: true, Name: { Length: > 0 } name } ? L["SignedInAs", name] : L["AccountUsed"])</p>
+        }
+        else
+        {
+            <label>
+                <span>@L["ApiKey"]</span>
+                <input type="password" name="api-key" autocomplete="off" value="@settings.Sync.ApiKey" @onchange="SetKeyAsync" />
+            </label>
+        }
+        @if (_accountError is { } accountError)
+        {
+            <p class="error" role="alert">@L[accountError]</p>
+        }
+        @if (CanSignIn || settings.Sync.UseAccount)
+        {
+            <div class="actions">
+                @if (CanSignIn)
+                {
+                    <button type="button" class="button sign-in" @onclick="Account.SignIn">@L["SignInMicrosoft"]</button>
+                }
+                @if (settings.Sync.UseAccount)
+                {
+                    <button type="button" class="button sign-out" @onclick="SignOutAsync">@L["SignOut"]</button>
+                }
+            </div>
+        }
         <p class="sync-status" role="status">
             @SyncStatusText
             @if (Sync.LastSuccess is { } last)
@@ -118,6 +144,17 @@
     private bool _workdayError;
     private bool _serverError;
     private bool? _copied;
+    private SessionInfo? _session;
+    private string? _accountError;
+
+    /// <summary>Result of the sign-in, set by the backend when it returns to this page.</summary>
+    [SupplyParameterFromQuery(Name = "signin")]
+    public string? SignInResult { get; set; }
+
+    // The session belongs to the server of this app and does not help with another one.
+    private bool CanSignIn => _session is { CanSignIn: true } session
+        && string.IsNullOrWhiteSpace(_settings?.Sync.ServerUrl)
+        && !(session.IsSignedIn && _settings is { Sync.UseAccount: true });
 
     private string AddLink => Platform.AppUrl + "add";
 
@@ -127,6 +164,7 @@
     private string SyncStatusText => _settings is not { Sync.Enabled: true } ? L["SyncDisabled"]
         : Sync.IsRunning ? L["SyncRunning"]
         : Sync.HasFailed ? L["SyncFailed"]
+        : Sync.NeedsSignIn ? L["SignInAgain"]
         : Sync.LastResult is { } result ? L[$"Sync{result.Status}"]
         : L["SyncNotYet"];
 
@@ -136,6 +174,46 @@
         _settings = await Settings.GetAsync();
         _workday = DurationFormat.Format(_settings.Work.WorkdayMinutes);
         _server = _settings.Sync.ServerUrl;
+
+        // The page is usable while the backend is asked, which may take a while or fail.
+        StateHasChanged();
+        if (SignInResult is null)
+        {
+            _session = await Account.GetSessionAsync();
+            return;
+        }
+
+        if (SignInResult == "ok" && await Account.CompleteSignInAsync())
+        {
+            _settings = await Settings.GetAsync();
+            _server = _settings.Sync.ServerUrl;
+            Sync.RequestSync();
+        }
+        else
+        {
+            _accountError = "ErrorSignIn";
+        }
+
+        _session = await Account.GetSessionAsync();
+
+        // A reload must not repeat the message.
+        Navigation.NavigateTo("settings", replace: true);
+    }
+
+    private async Task SignOutAsync()
+    {
+        _accountError = null;
+        try
+        {
+            await Account.SignOutAsync();
+            _settings = await Settings.GetAsync();
+            _session = await Account.GetSessionAsync();
+            Sync.RequestSync();
+        }
+        catch (Exception)
+        {
+            _accountError = "ErrorSignOut";
+        }
     }
 
     private async Task SaveAsync(Func<AppSettings, AppSettings> change) => _settings = await Settings.UpdateAsync(change);
@@ -175,7 +253,9 @@
             && !(Uri.TryCreate(_server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
         if (!_serverError)
         {
-            await SaveSyncAsync(s => s with { ServerUrl = string.IsNullOrEmpty(_server) ? null : _server });
+            await SaveSyncAsync(s => string.IsNullOrEmpty(_server)
+                ? s with { ServerUrl = null }
+                : s with { ServerUrl = _server, UseAccount = false });
         }
     }
 

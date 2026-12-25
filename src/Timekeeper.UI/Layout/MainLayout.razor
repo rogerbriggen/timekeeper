@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject IPlatform Platform
 @inject SyncService Sync
+@inject AccountService Account
 @inject NavigationManager Navigation
 @inject IStringLocalizer<Texts> L
 
@@ -19,6 +20,13 @@
                 <button type="button" class="button primary" @onclick="Platform.ApplyUpdateAsync">@L["Reload"]</button>
             </div>
         }
+        @if (Sync.NeedsSignIn)
+        {
+            <div class="banner" role="status">
+                <span>@L["SignInAgain"]</span>
+                <button type="button" class="button primary sign-in-again" @onclick="Account.SignIn">@L["SignIn"]</button>
+            </div>
+        }
         @Body
     </main>
     <ToastHost />
@@ -32,6 +40,7 @@
     protected override void OnInitialized()
     {
         Platform.UpdateAvailable += Refresh;
+        Sync.StateChanged += Refresh;
         Navigation.LocationChanged += OnLocationChanged;
         Sync.Start();
     }
@@ -43,6 +52,7 @@
     public void Dispose()
     {
         Platform.UpdateAvailable -= Refresh;
+        Sync.StateChanged -= Refresh;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 }
