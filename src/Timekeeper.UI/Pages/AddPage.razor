@@ -68,17 +68,21 @@ else
 
         // Created before anything else, so that the user confirms exactly what is shown, whenever that is.
         var entry = Entries.Create(request!);
-        if (Confirm is null && await Limiter.TryUseAsync())
+        var mayAdd = Confirm is null;
+        if (mayAdd)
+        {
+            // From now on this address only asks. Otherwise it would add another timestamp if the user leaves the page before this
+            // one is stored and then goes back, or if the page stays open and is loaded again with the tabs of the last session.
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("confirm", "true"), replace: true);
+        }
+
+        if (mayAdd && await Limiter.TryUseAsync())
         {
             await AddAsync(entry);
         }
-        else if (!_isLeft)
+        else
         {
             _unconfirmed = entry;
-
-            // The page stays open now. Loaded again later, for example with the tabs of the last session, it must ask again
-            // instead of adding a timestamp for that moment.
-            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("confirm", "true"), replace: true);
         }
     }
 

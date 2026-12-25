@@ -182,6 +182,7 @@ public sealed class LinkLimitTests : AppContextBase
     {
         Links.Result = new TaskCompletionSource<bool>();
         Open();
+        var address = Navigation.Uri;
         Navigation.NavigateTo("settings");
         await DisposeComponentsAsync();
 
@@ -193,6 +194,12 @@ public sealed class LinkLimitTests : AppContextBase
         // An allowed link was opened by the user, so its timestamp is not lost. The toast is shown on every page.
         Assert.Equal(isAllowed ? 1 : 0, Store.All.Count);
         Assert.Equal("http://localhost/settings", Navigation.Uri);
+
+        // Going back must not add a second one, although the limit allows it.
+        Links.Result = null;
+        Navigation.NavigateTo(address);
+        AssertAsks(Render<AddPage>());
+        Assert.Equal(isAllowed ? 1 : 0, Store.All.Count);
     }
 
     [Theory]

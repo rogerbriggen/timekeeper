@@ -248,6 +248,7 @@ sequenceDiagram
     alt invalid
         A-->>X: error message, nothing is added
     else valid
+        A->>A: replace the entry in the history by the link with confirm=true
         A->>L: count it, unless there are already two within 15 minutes
         opt limit reached, or counting failed
             A-->>X: show date, time and note, nothing is added
@@ -261,8 +262,9 @@ sequenceDiagram
 
 Because the history entry is replaced, reloading or going back does not add another timestamp.
 
-The question replaces the history entry too, by the same link with `confirm=true`. If this page is loaded again later, for example with
-the tabs of the last session, it asks again and never adds a timestamp by itself. The time shown is not part of the address.
+Before the timestamp is counted, the page already replaces its address by the same link with `confirm=true`, which always asks. So going
+back to it adds nothing by itself, also if the page was left before the timestamp was stored. The same applies if the question is
+loaded again later, for example with the tabs of the last session. The time shown is not part of the address.
 
 ### Timestamp from an iPhone Shortcut
 
