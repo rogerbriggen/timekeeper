@@ -165,6 +165,9 @@ internal sealed class FakeBackend : HttpMessageHandler
     /// <summary>The answer about the session waits for this task.</summary>
     public Task SessionDelay { get; set; } = Task.CompletedTask;
 
+    /// <summary>The sign-out waits for this task.</summary>
+    public Task SignOutDelay { get; set; } = Task.CompletedTask;
+
     /// <summary>Rejects the sync if nobody is signed in, like a backend without an API key.</summary>
     public bool RequiresSession { get; set; }
 
@@ -186,6 +189,7 @@ internal sealed class FakeBackend : HttpMessageHandler
                     Content = JsonContent.Create(Session, CoreJsonContext.Default.SessionInfo),
                 };
             case ApiRoutes.SignOut:
+                await SignOutDelay;
                 Session = Session with { IsSignedIn = false, Name = null };
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
         }

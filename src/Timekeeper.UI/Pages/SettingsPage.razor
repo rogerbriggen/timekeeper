@@ -252,16 +252,11 @@
         _accountError = null;
         try
         {
-            var load = _sessionLoad;
             await Account.SignOutAsync();
             _signedOut = true;
 
-            // ShowSettings has already asked for the session if the sync has used it.
-            if (load == _sessionLoad)
-            {
-                await LoadSessionAsync();
-            }
-
+            // Always asked again: a request which has started before the sign-out may still answer with the ended session.
+            await LoadSessionAsync();
             Sync.RequestSync();
         }
         catch (Exception)

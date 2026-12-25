@@ -190,15 +190,20 @@ public sealed class SignOutTests : AppContextBase
     }
 
     [Fact]
-    public void An_own_sign_out_asks_for_the_session_only_once()
+    public async Task A_change_of_the_server_during_the_sign_out_does_not_keep_the_ended_session()
     {
         var page = Open(Account);
+        page.WaitForElement(".sign-out");
+        var answer = new TaskCompletionSource();
+        Backend.SignOutDelay = answer.Task;
+
+        var signOut = page.Find(".sign-out").ClickAsync();
+        await page.Find("input[name=server]").ChangeAsync("https://sync.example");
         page.WaitForAssertion(() => Assert.Contains("Test User", page.Find(".account").TextContent));
-        var before = Backend.SessionRequests;
+        answer.SetResult();
+        await signOut;
 
-        page.Find(".sign-out").Click();
-
-        page.WaitForElement(".sign-in");
-        Assert.Equal(before + 1, Backend.SessionRequests);
+        Assert.Empty(page.FindAll(".sign-out, .account"));
+        Assert.Equal(new SyncSettings { ServerUrl = "https://sync.example" }, Store.Settings.Sync);
     }
 }
