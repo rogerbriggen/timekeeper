@@ -10,13 +10,12 @@ This file contains only what is not written elsewhere. Read first:
 
 - `main` is changed only by merging pull requests. Never commit or push to it directly.
 - Before you open a pull request, build and test in Release like the CI does.
-- A pull request may be merged only if the CI is green. If it comes from a coding agent, the Codex review below must be done **as well**.
+- A pull request may be merged only if the CI is green **and** the Codex review below is done. Only pull requests from Dependabot do not need the review.
 
-### Mandatory before merging a pull request from an agent: Codex review
+### Mandatory before every merge, except for Dependabot: Codex review
 
-Every pull request created by a coding agent (Claude Code, Codex and others) needs a review by Codex for **security and best practices**, with the model **Astra 6.3** (`gpt-6.3-astra`)
+Every pull request, except those from Dependabot, needs a review by Codex for **security and best practices**, with the model **Astra 6.3** (`gpt-6.3-astra`)
 and reasoning effort **medium**. A review by another model or tool does not replace it.
-Pull requests from Dependabot or from people do not need it. What counts is who made the change, not the GitHub account: agents use the account of the user.
 
 Run it in the checked-out branch, with everything committed:
 
