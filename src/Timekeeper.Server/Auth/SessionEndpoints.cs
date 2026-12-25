@@ -52,7 +52,8 @@ public static class SessionEndpoints
 
     private static async Task<IResult> SignOutAsync(HttpContext http, IOptions<TimekeeperOptions> options)
     {
-        if (options.Value.Entra.IsEnabled)
+        // A foreign page can send this request, but without the strict cookie. It must not end the session.
+        if (options.Value.Entra.IsEnabled && (await http.AuthenticateAsync(EntraSignIn.SessionScheme)).Succeeded)
         {
             await http.SignOutAsync(EntraSignIn.SessionScheme);
         }

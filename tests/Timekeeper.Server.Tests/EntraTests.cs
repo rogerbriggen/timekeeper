@@ -146,6 +146,18 @@ public sealed class EntraTests : IDisposable
     }
 
     [Fact]
+    public async Task ARequestWithoutTheSessionCookieDoesNotDeleteIt()
+    {
+        await using var server = new TestServer(_database, entra: _entra);
+        using var foreignPage = new Browser(server);
+
+        using var response = await foreignPage.SendAsync(HttpMethod.Post, ApiRoutes.SignOut);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
     public async Task TheSessionEndsAfterItsLifetimeEvenIfItIsUsed()
     {
         await using var server = new TestServer(_database, entra: _entra);
