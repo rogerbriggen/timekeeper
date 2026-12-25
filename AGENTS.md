@@ -1,16 +1,38 @@
 # Instructions for coding agents
 
-This file contains only what is not written elsewhere. Read first:
+This file complements the documentation. Read first:
 
 - [Specification.md](Specification.md): requirements and the decisions taken. They are binding.
-- [docs/Architecture.md](docs/Architecture.md): project references and the rules for time, changes, sync, database and authentication. Read the matching section before you change one of these areas.
+- [docs/Architecture.md](docs/Architecture.md): overview and entry point to the detailed documents in `docs/architecture/`. Read the matching one, including its rules, before you change an area.
 - [README.md](README.md): how to run and configure the app, and how to create migrations.
+- [docs/Azure.md](docs/Azure.md): how to operate it in Azure.
 
 ## Workflow
 
 - `main` is changed only by merging pull requests. Never commit or push to it directly.
 - Before you open a pull request, build and test in Release like the CI does.
 - A pull request may be merged only if the CI is green **and** the Codex review below is done. Only pull requests from Dependabot do not need the review.
+
+### Always update the documentation
+
+Every change updates all affected documents **in the same pull request**, never later:
+
+| Document | Update it when this changes |
+|----------|-----------------------------|
+| `README.md` | Features, settings, links and shortcuts, installation, backup, development commands |
+| `Specification.md` | A requirement or a decision; add a dated section |
+| `docs/Architecture.md` | Components, project references, important decisions, the list of documents |
+| `docs/architecture/Assemblies.md` | Projects, folders, important types, test tools |
+| `docs/architecture/RuntimeView.md` | Deployment options, flows at run time |
+| `docs/architecture/Blazor.md` | Pages, components, services, host interfaces, storage in the browser, offline support |
+| `docs/architecture/Backend.md` | Endpoints, pipeline, authentication, data model, databases, configuration |
+| `docs/architecture/DomainAndSync.md` | Rules for time, changes and sync |
+| `docs/Azure.md` | Settings, sign-in, rights in the database, deployment, operation, costs |
+| `AGENTS.md` | Workflow, conventions, things which are easy to miss |
+
+- Search all documents for the names and values you change, also in tables and Mermaid diagrams. The same fact can be in several documents.
+- Check the documentation against the code, not against your plan.
+- If no document is affected, say so in the pull request.
 
 ### Mandatory before every merge, except for Dependabot: Codex review
 
@@ -52,7 +74,6 @@ dotnet test Timekeeper.slnx -c Release --no-build
 - Comments explain why, not what.
 - Test names are sentences with underscores: `German_and_English_have_the_same_keys_and_placeholders`.
 - Tests never use the real clock. Use `FakeTimeProvider` or `FakeClock`, and the existing fakes and `TestServer` instead of a mocking library.
-- A new requirement or decision gets its own dated section in `Specification.md`. Keep `README.md` and `docs/Architecture.md` up to date in the same pull request.
 
 ## Easy to miss
 
@@ -75,4 +96,5 @@ In addition to general security and best practices, check these points:
 - Input is validated on the server, including sizes and counts.
 - Neither API keys, connection strings, cookies nor personal data appear in logs, error messages or URLs.
 - Text from users is never rendered as raw HTML, and is written to Excel files as text, never as a formula.
+- The documentation matches the change, see [Always update the documentation](#always-update-the-documentation).
 - Workflows keep minimal permissions, and new packages have no known vulnerabilities.
