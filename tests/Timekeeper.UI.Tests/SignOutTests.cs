@@ -74,6 +74,37 @@ public sealed class SignOutTests : AppContextBase
     }
 
     [Fact]
+    public async Task A_sign_out_in_another_tab_replaces_the_message_about_a_failed_one()
+    {
+        var page = Open(Account);
+        Backend.Unreachable = true;
+        page.WaitForElement(".sign-out").Click();
+        page.WaitForElement("[role=alert]");
+
+        Backend.Unreachable = false;
+        Store.Settings = Store.Settings with { Sync = new SyncSettings() };
+        Backend.Session = new SessionInfo(true, false, null);
+        await Get<SettingsService>().ReloadAsync();
+
+        page.WaitForElement(".signed-out");
+        Assert.Empty(page.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public async Task An_account_which_is_no_longer_used_is_not_reported_as_a_sign_out_while_the_session_exists()
+    {
+        var page = Open(Account);
+        page.WaitForElement(".sign-out");
+
+        // Another tab has changed the server and then changed it back.
+        Store.Settings = Store.Settings with { Sync = new SyncSettings() };
+        await Get<SettingsService>().ReloadAsync();
+
+        page.WaitForElement(".sign-in");
+        Assert.Empty(page.FindAll(".signed-out"));
+    }
+
+    [Fact]
     public void A_late_sign_out_keeps_what_was_set_up_in_another_tab_since_then()
     {
         var page = Open(Account);

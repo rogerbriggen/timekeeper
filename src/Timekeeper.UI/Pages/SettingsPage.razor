@@ -85,7 +85,7 @@
         }
         else
         {
-            @if (_signedOut && settings.Sync is { Enabled: false, ApiKey: null })
+            @if (_signedOut && _session is not { IsSignedIn: true } && settings.Sync is { Enabled: false, ApiKey: null })
             {
                 <p class="signed-out" role="status">@L["SignedOut"]</p>
             }
@@ -415,7 +415,9 @@
         var accountChanged = shown.Sync.UseAccount != _settings.Sync.UseAccount;
         if (accountChanged)
         {
+            // The settings alone do not prove a sign-out, therefore the message also depends on the session.
             _signedOut = shown.Sync.UseAccount && IsSameServer(shown.Sync.ServerUrl, _settings.Sync.ServerUrl);
+            _accountError = null;
         }
 
         StateHasChanged();
