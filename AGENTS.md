@@ -27,7 +27,9 @@ codex review -c review_model=gpt-6.3-astra -c model_reasoning_effort=medium "Rev
 - Pass the model and the effort explicitly, because the personal Codex configuration may contain others. The output starts with the values used; check them.
 - Check in the output that Codex could read the diff. On Windows its sandbox can block commands, and "no findings" without the diff is not a review.
 - `--base` cannot be combined with own instructions, therefore the prompt names the diff.
-- Fix every valid finding. If you do not fix one, give the reason in the pull request.
+- Double-check every finding against the code, the specification and the architecture before you change anything. Codex can be wrong.
+- If you are in doubt whether a finding is valid or how to fix it, ask the user before you change anything.
+- Fix the findings which you have confirmed. If you do not fix one, give the reason in the pull request.
 - The review must cover the last commit. Repeat it after every further change.
 - Note the result in the pull request: model, effort, reviewed commit, findings and what was done about them.
 - If the review cannot run, do not merge. Tell the user instead.
