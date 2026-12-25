@@ -90,17 +90,24 @@ public sealed class SignOutTests : AppContextBase
         Assert.Empty(page.FindAll("[role=alert]"));
     }
 
-    [Fact]
-    public async Task An_account_which_is_no_longer_used_is_not_reported_as_a_sign_out_while_the_session_exists()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_account_which_is_no_longer_used_is_reported_as_a_sign_out_only_if_the_session_has_ended(bool offline)
     {
         var page = Open(Account);
         page.WaitForElement(".sign-out");
+
+        var before = Backend.SessionRequests;
+        Backend.Unreachable = offline;
 
         // Another tab has changed the server and then changed it back.
         Store.Settings = Store.Settings with { Sync = new SyncSettings() };
         await Get<SettingsService>().ReloadAsync();
 
-        page.WaitForElement(".sign-in");
+        page.WaitForElement("input[name=api-key]");
+        page.WaitForAssertion(() => Assert.Equal(offline ? 0 : 1, page.FindAll(".sign-in").Count));
+        Assert.Equal(offline ? before : before + 1, Backend.SessionRequests);
         Assert.Empty(page.FindAll(".signed-out"));
     }
 

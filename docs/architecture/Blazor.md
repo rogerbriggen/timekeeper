@@ -166,6 +166,7 @@ If something differs, `SettingsService.Changed` lets `SettingsPage` and the page
 If the server address differs, `SettingsPage` also discards a key which is just being typed, because it was meant for the previous server.
 
 `SettingsPage` shows the result of a sign-out only in reaction to `SettingsService.Changed`, so that it looks the same in every tab.
+It reports that the user is signed out only if the backend confirms it, because the settings alone do not prove it.
 
 A tab learns of such a change only with its next sync, because the tabs do not notify each other. A sync which is already running
 finishes with the settings it has started with.
