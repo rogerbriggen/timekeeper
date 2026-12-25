@@ -1,0 +1,203 @@
+# Blazor structure
+
+[← Architecture](../Architecture.md)
+
+The app is a standalone Blazor WebAssembly app: all components run in the browser, and there is no server-side rendering. The code is
+in `Timekeeper.UI`; `Timekeeper.Web` only hosts it. See [Assemblies](Assemblies.md) for their content.
+
+## Layers
+
+```mermaid
+flowchart TB
+    subgraph ui["Timekeeper.UI"]
+        pages["Pages and components"]
+        services["Application services<br/>EntryService, SyncService, SettingsService,<br/>ExportService, AccountService, ToastService"]
+        iplatform["IPlatform"]
+    end
+    subgraph core["Timekeeper.Core"]
+        domain["EntryFactory, WorkCalculator,<br/>exporters, SyncClient"]
+        istores["IEntryStore, ISettingsStore"]
+    end
+    subgraph web["Timekeeper.Web"]
+        idb["IndexedDbStore"]
+        webplatform["WebPlatform"]
+        js["store.js, platform.js, update.js"]
+    end
+
+    pages --> services
+    pages --> iplatform
+    services --> domain
+    services --> istores
+    services --> iplatform
+    domain --> istores
+    idb -. implements .-> istores
+    webplatform -. implements .-> iplatform
+    idb --> js
+    webplatform --> js
+```
+
+Pages never access a store. They read and change entries only through `EntryService`.
+
+## Host interfaces
+
+The host has to provide three interfaces and an `HttpClient`; `AddTimekeeperUi()` registers everything else.
+
+| Interface | Task | In the browser |
+|-----------|------|----------------|
+| `IEntryStore` | Entries and sync state. Each method is atomic. | `IndexedDbStore`, `store.js` |
+| `ISettingsStore` | Settings of this device. | `IndexedDbStore`, `store.js` |
+| `IPlatform` | Save a file, clipboard, modal dialogs, reload, updates, and the event `Resumed`. | `WebPlatform`, `platform.js`, `update.js` |
+
+A MAUI Blazor Hybrid app implements the same interfaces, for example with SQLite and the share function of the device. For the sign-in
+it also needs another `ISyncAuthenticator`, see [Authentication](Backend.md#authentication).
+
+## Pages
+
+| Route | Page | Content |
+|-------|------|---------|
+| `/`, `/day/{date}` | `DayPage` | Stamp button, summary and entries of a day |
+| `/week/{date}` | `WeekPage` | Total and days of a week |
+| `/month/{date}` | `MonthPage` | Total, weeks and days of a month, PDF export |
+| `/export` | `ExportPage` | Export of any range as Excel, PDF, CSV or JSON |
+| `/settings` | `SettingsPage` | Workday, language, sync, sign-in, links for automation |
+| `/add` | `AddPage` | Adds a timestamp from the query parameters and goes to the day |
+| `/not-found` | `NotFoundPage` | Unknown address |
+
+Dates in addresses have the form `yyyy-MM-dd`. An invalid one leads to today.
+
+## Component tree
+
+```mermaid
+flowchart TB
+    routes["Routes<br/>router"] --> layout["MainLayout<br/>navigation, banners"]
+    layout --> toast["ToastHost"]
+    layout --> body{{"page"}}
+
+    body --> day["DayPage"]
+    body --> week["WeekPage"]
+    body --> month["MonthPage"]
+    body --> other["ExportPage, SettingsPage,<br/>AddPage, NotFoundPage"]
+
+    day --> nav["PeriodNav"]
+    week --> nav
+    month --> nav
+    week --> totals["Totals"]
+    month --> totals
+    week --> list["DayList"]
+    month --> list
+    day --> dialog["EntryDialog"]
+    dialog --> modal["Modal"]
+    day --> diff["Difference"]
+    month --> diff
+    totals --> diff
+    list --> diff
+```
+
+| Component | Task |
+|-----------|------|
+| `PeriodNav` | Switches between day, week and month, moves backward and forward, jumps to a date |
+| `Totals` | Worked time, target and difference of a period |
+| `DayList` | Table with one row per day |
+| `Difference` | A signed difference with its color, or a dash if the day is not due |
+| `EntryDialog` | Adds, edits, activates and deletes one entry |
+| `Modal` | Native `<dialog>` element |
+| `ToastHost` | Short message, often with undo; it stays during navigation |
+
+## Services
+
+In WebAssembly a scoped service lives as long as the app, so there is exactly one instance of each service. They hold the shared state and
+report changes with .NET events. There is no additional state library.
+
+```mermaid
+flowchart LR
+    entry["EntryService"] --> sync["SyncService"]
+    entry --> settings["SettingsService"]
+    export["ExportService"] --> entry
+    account["AccountService"] --> settings
+    sync --> settings
+    sync --> client["SyncClient (Core)"]
+    toast["ToastService"]
+```
+
+| Service | Task |
+|---------|------|
+| `EntryService` | All reading and changing of entries. Loads a period including its calculation, stores changes and requests a sync. |
+| `SettingsService` | Loads the settings once, saves changes one after the other. |
+| `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
+| `AccountService` | Entra sign-in and sign-out, asks the server for the session. |
+| `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. |
+| `ToastService` | The current message; it disappears after 8 seconds. |
+
+Next to them there are helpers without state: `Format`, `LanguageResolver` and `AddRequest`.
+
+## Refresh of the pages
+
+`DayPage`, `WeekPage` and `MonthPage` derive from `LiveComponent`. It loads the data again whenever they could have changed:
+
+```mermaid
+flowchart LR
+    e1["EntryService.Changed<br/>change on this device"] --> live
+    e2["SyncService.Changed<br/>entries received"] --> live
+    e3["IPlatform.Resumed<br/>app visible or online again"] --> live
+    e4["Timer<br/>every 15 seconds"] --> live
+    e5["New route parameters"] --> live
+    live["LiveComponent"] --> fetch["FetchAsync() of the page"]
+    fetch --> latest{"still the<br/>latest load?"}
+    latest -- yes --> render["show the data"]
+    latest -- no --> drop["discard"]
+```
+
+The timer keeps the running time and the current day correct. `FetchAsync` only loads and returns an action which shows the result,
+so that an older load which finishes late cannot overwrite a newer one.
+
+A change of an existing entry can meet a running sync. `EntryService` therefore stores it only if the entry is still the version which
+was read (`TryReplaceLocalAsync`), and otherwise repeats the change on the new version.
+
+## Storage in the browser
+
+`store.js` manages the IndexedDB database `timekeeper`. Each exported function is one transaction.
+
+| Object store | Key | Content |
+|--------------|-----|---------|
+| `entries` | `id` | The entry as JSON, plus the fields for the indexes |
+| `meta` | `settings`, `sync` | The settings (`AppSettings`) and the sync state (`SyncState`), each as JSON |
+
+| Index of `entries` | Contains | Used for |
+|--------------------|----------|----------|
+| `date` | all entries | Loading a period |
+| `activeDate` | entries which are neither deleted nor inactive | First day with an entry |
+| `dirty` | entries which the server has not accepted yet | Next entries to send |
+
+The time of the last change is stored as text with a fixed width, because a JavaScript number cannot hold it exactly.
+
+The API key is part of the settings and thus in the IndexedDB of the device. With the Entra sign-in, there is only a cookie which
+scripts cannot read.
+
+## Offline support and installation
+
+- `service-worker.published.js` stores all files of the app when it is installed and answers from this cache. Navigation always gets
+  `index.html`.
+- Requests to `/api/` and `/health` are never cached and always go to the server.
+- `update.js` reports a new version, `MainLayout` shows it. See [Update of the app](RuntimeView.md#update-of-the-app).
+- The app has to be at the root of a domain (`<base href="/">`).
+
+## Language
+
+- The texts are in `Resources/Texts.resx` and `Texts.de.resx`, and components read them with `IStringLocalizer<Texts>`.
+- `LanguageResolver` takes the language from the settings or from the browser. The region of the device is kept, for example `de-CH`
+  for the date format.
+- A change of the language reloads the app, because the culture is set only once at the start.
+
+## Errors
+
+- A failed save or export is shown at the place where it happened.
+- A failed sync is only shown as a status in the settings. The exception is an ended session, for which the layout shows a banner.
+- Everything unexpected ends in the error bar of `index.html`, which offers to reload.
+
+## Rules
+
+- No JavaScript, browser storage or `WebAssembly` package in `Timekeeper.UI`. Extend `IPlatform` instead.
+- Take the current time only from `TimeProvider`, so that the tests can control it.
+- Change entries only through `EntryService`, which triggers the refresh and the sync.
+- Add each text in both languages. `LocalizationTests` checks that.
+- Unsubscribe from events in `Dispose`: the services live longer than the pages.
