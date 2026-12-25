@@ -10,11 +10,13 @@
   <data name="ActivateHint" xml:space="preserve"><value>This timestamp does not count yet. Saving activates it with the time entered here.</value></data>
   <data name="ActivateTimestamp" xml:space="preserve"><value>Activate timestamp</value></data>
   <data name="Activated" xml:space="preserve"><value>Timestamp {0} activated.</value></data>
+  <data name="AddConfirm" xml:space="preserve"><value>A link wants to add this timestamp. Do you want to add it?</value></data>
   <data name="AddDateWithoutTime" xml:space="preserve"><value>A date needs a time as well.</value></data>
   <data name="AddHours" xml:space="preserve"><value>Add hours</value></data>
   <data name="AddInvalidDate" xml:space="preserve"><value>The date in the link is invalid. Expected: yyyy-MM-dd.</value></data>
   <data name="AddInvalidInactive" xml:space="preserve"><value>The value of inactive in the link is invalid. Expected: true or false.</value></data>
   <data name="AddInvalidTime" xml:space="preserve"><value>The time in the link is invalid. Expected: HH:mm.</value></data>
+  <data name="AddLinkLimit" xml:space="preserve"><value>Links add at most {0} timestamps within {1} minutes without asking. After that, the app asks for each one.</value></data>
   <data name="AddLinkParameters" xml:space="preserve"><value>A specific time and a note can be given:</value></data>
   <data name="AddLinkText" xml:space="preserve"><value>This link adds a timestamp for the current time:</value></data>
   <data name="AddNoteTooLong" xml:space="preserve"><value>The note in the link is too long.</value></data>
@@ -45,7 +47,8 @@
   <data name="ErrorGone" xml:space="preserve"><value>This entry no longer exists.</value></data>
   <data name="ErrorRange" xml:space="preserve"><value>The end date must not be before the start date, and the range must not exceed 10 years.</value></data>
   <data name="ErrorSave" xml:space="preserve"><value>Saving failed. Please try again.</value></data>
-  <data name="ErrorServerUrl" xml:space="preserve"><value>Please enter an address starting with http:// or https://, or leave it empty.</value></data>
+  <data name="ErrorServerHttps" xml:space="preserve"><value>This server needs an address starting with https://. Without encryption, others could read your API key and your entries.</value></data>
+  <data name="ErrorServerUrl" xml:space="preserve"><value>Please enter an address starting with https://, or leave it empty.</value></data>
   <data name="ErrorSignIn" xml:space="preserve"><value>The sign-in did not work. Please use the account which is allowed on this server.</value></data>
   <data name="ErrorSignOut" xml:space="preserve"><value>You are still signed in, because the server cannot be reached.</value></data>
   <data name="ErrorTime" xml:space="preserve"><value>Please enter a valid time.</value></data>
@@ -127,6 +130,7 @@
   <data name="SignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="SignSubtract" xml:space="preserve"><value>Subtract</value></data>
   <data name="SignedInAs" xml:space="preserve"><value>Signed in as {0}</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>You are signed out and synchronization is off. The entries stay on this device. To synchronize without signing in, enter the API key below and turn synchronization on again.</value></data>
   <data name="StampNow" xml:space="preserve"><value>Stamp now</value></data>
   <data name="Stamped" xml:space="preserve"><value>Timestamp {0} added.</value></data>
   <data name="StampedInactive" xml:space="preserve"><value>Inactive timestamp {0} added.</value></data>
@@ -148,6 +152,7 @@
   <data name="SyncFailed" xml:space="preserve"><value>Synchronization failed.</value></data>
   <data name="SyncInvalidResponse" xml:space="preserve"><value>The server sent an unexpected response. Check the address.</value></data>
   <data name="SyncNotConfigured" xml:space="preserve"><value>Not set up yet: the sign-in or a valid API key is missing.</value></data>
+  <data name="SyncNotEncrypted" xml:space="preserve"><value>Not synchronized, because the connection to the server is not encrypted. Enter its address with https://.</value></data>
   <data name="SyncNotYet" xml:space="preserve"><value>Not synchronized yet.</value></data>
   <data name="SyncNow" xml:space="preserve"><value>Sync now</value></data>
   <data name="SyncOffline" xml:space="preserve"><value>The server cannot be reached.</value></data>

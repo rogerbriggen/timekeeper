@@ -1,5 +1,7 @@
 @page "/add"
+@implements IDisposable
 @inject EntryService Entries
+@inject LinkLimiter Limiter
 @inject ToastService Toasts
 @inject NavigationManager Navigation
 @inject IStringLocalizer<Texts> L
@@ -14,6 +16,26 @@
     <p>@L["NothingAdded"]</p>
     <p><a class="button primary" href="">@L["GoToToday"]</a></p>
 }
+else if (_unconfirmed is { } entry)
+{
+    <section class="card confirm">
+        <p role="status">@L["AddConfirm"]</p>
+        <p><strong>@Format.LongDate(entry.Date), @Format.Time(entry)</strong></p>
+        @if (entry.IsInactive)
+        {
+            <p>@L["KindInactive"]</p>
+        }
+        @if (entry.Note is { } note)
+        {
+            <p class="request-note">@L["Note"]: @note</p>
+        }
+        <div class="actions">
+            <button type="button" class="button primary" @onclick="ConfirmAsync">@L["AddTimestamp"]</button>
+            <a class="button" href="">@L["Cancel"]</a>
+        </div>
+        <p class="hint">@L["AddLinkLimit", LinkLimiter.Max, LinkLimiter.Window.TotalMinutes]</p>
+    </section>
+}
 else
 {
     <p>@L["Adding"]</p>
@@ -21,6 +43,8 @@ else
 
 @code {
     private string? _error;
+    private TimeEntry? _unconfirmed;
+    private bool _isLeft;
 
     [SupplyParameterFromQuery(Name = "date")] public string? Date { get; set; }
 
@@ -29,6 +53,9 @@ else
     [SupplyParameterFromQuery(Name = "note")] public string? Note { get; set; }
 
     [SupplyParameterFromQuery(Name = "inactive")] public string? Inactive { get; set; }
+
+    /// <summary>Set by this page when it asks. Any value means that the timestamp must not be added without asking.</summary>
+    [SupplyParameterFromQuery(Name = "confirm")] public string? Confirm { get; set; }
 
     // OnInitialized runs once per instance, so a re-render cannot add a second timestamp.
     protected override async Task OnInitializedAsync()
@@ -39,12 +66,41 @@ else
             return;
         }
 
-        TimeEntry entry;
+        // Created before anything else, so that the user confirms exactly what is shown, whenever that is.
+        var entry = Entries.Create(request!);
+        var mayAdd = Confirm is null;
+        if (mayAdd)
+        {
+            // From now on this address only asks. Otherwise it would add another timestamp if the user leaves the page before this
+            // one is stored and then goes back, or if the page stays open and is loaded again with the tabs of the last session.
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("confirm", "true"), replace: true);
+        }
+
+        if (mayAdd && await Limiter.TryUseAsync())
+        {
+            await AddAsync(entry);
+        }
+        else
+        {
+            _unconfirmed = entry;
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        // Taken away first, so that a second click does nothing.
+        if (_unconfirmed is { } entry)
+        {
+            _unconfirmed = null;
+            await AddAsync(entry);
+        }
+    }
+
+    private async Task AddAsync(TimeEntry entry)
+    {
         try
         {
-            entry = request is { Date: { } date, Time: { } time }
-                ? await Entries.AddTimestampAsync(date, time, request.Note, request.Inactive)
-                : await Entries.StampNowAsync(request!.Note, request.Inactive);
+            await Entries.AddAsync(entry);
         }
         catch (Exception)
         {
@@ -59,7 +115,12 @@ else
             : L[$"{key}OnDay", Format.ShortDate(entry.Date), Format.Time(entry)];
         Toasts.Show(message, L["Undo"], () => entries.DeleteAsync(entry.Id));
 
-        // Replacing the history entry keeps reload and back from adding another timestamp.
-        Navigation.NavigateTo(entry.Date == entries.Today ? "" : $"day/{Format.Iso(entry.Date)}", replace: true);
+        if (!_isLeft)
+        {
+            // Replacing the history entry keeps reload and back from adding another timestamp.
+            Navigation.NavigateTo(entry.Date == entries.Today ? "" : $"day/{Format.Iso(entry.Date)}", replace: true);
+        }
     }
+
+    public void Dispose() => _isLeft = true;
 }

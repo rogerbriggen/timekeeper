@@ -109,7 +109,7 @@ public class SyncClientTests
     [Theory]
     [InlineData("https://example.test", null, "https://example.test/api/v1/sync")]
     [InlineData("https://example.test/time/", null, "https://example.test/time/api/v1/sync")]
-    [InlineData("http://example.test:8080/time", "https://other.test/", "http://example.test:8080/time/api/v1/sync")]
+    [InlineData("http://localhost:8080/time", "https://other.test/", "http://localhost:8080/time/api/v1/sync")]
     [InlineData(null, "https://app.test/sub/", "https://app.test/sub/api/v1/sync")]
     [InlineData("  ", "https://app.test/", "https://app.test/api/v1/sync")]
     public async Task BuildsTheAddress(string? serverUrl, string? baseAddress, string expected)

@@ -59,6 +59,15 @@ It must be possible to export a period, for example a whole month, as PDF.
 - It is available on the export page for any range, and in the month view with one button for the month shown.
 - Inactive timestamps are not listed, but their number is mentioned.
 
+## Decision: limit for links (2026-12-25)
+
+A link adds a timestamp as soon as it is opened, and the app cannot tell a foreign link from one of the user.
+
+- Links keep adding timestamps without a click, but at most two within any 15 minutes on a device. All tabs count together, and inactive timestamps count as well. Undoing does not give one back.
+- After that the app adds nothing by itself. It shows the date, the time and the note, and adds the timestamp if the user confirms it. A confirmed timestamp does not count.
+- If the app cannot count, it asks as well.
+- The limit applies neither to the button in the app nor to the backend call, which needs a key.
+
 ## Extension: sign-in with Microsoft Entra ID (2026-12-25)
 
 It must be possible to sign in with Microsoft Entra ID. This is only an option; the API key keeps working, also without any Entra configuration.
@@ -86,6 +95,15 @@ The server restricts with HTTP headers what a browser may do with the app. The d
 - The app syncs with any server which uses HTTPS. HTTP is allowed only for the server which provides the app, and for `localhost` and `127.0.0.1`. An app which was opened with HTTP can therefore no longer sync with another HTTP server in the local network; that server needs HTTPS.
 - A browser which has opened the app with HTTPS uses only HTTPS for this host name for one year, on all ports. This does not apply to `localhost` and to other host names of the domain.
 - An installed app gets changed headers with an update.
+
+## Decision: only encrypted connections for the sync (2026-12-25)
+
+With HTTP, anybody in the network could read and change the API key and all entries. The browser blocks such a connection to another server since the decision above, but the app only said that the server cannot be reached.
+
+- The app itself checks the same rule: HTTPS for every server, HTTP only for the server which provides the app, and for `localhost` and `127.0.0.1`.
+- The settings reject another address with HTTP and name the reason. Nothing is changed by the attempt.
+- An address which was stored before is not used any more. The app sends nothing to it, and the sync status names the reason. The address is not changed to HTTPS automatically, because the user has to confirm another server.
+- With Docker, the port of the server is reachable only from the same computer. Another address can be set, for a reverse proxy elsewhere or for a network which the user trusts.
 
 ## Decision: allowed dates (2026-12-25)
 
@@ -119,6 +137,17 @@ The API key is stored in the browser, where scripts of the app can read it. The 
 - After a successful sign-in the app removes the stored API key from the device. A failed sign-in changes nothing, and neither does a foreign link to the page which completes the sign-in.
 - To use the key again on the device, it has to be entered again. It stays valid on the server, for iPhone Shortcuts and other devices.
 - The key is not encrypted in the browser. The key for the encryption would have to be there as well, so this would hardly protect it.
+
+## Decision: sign-out ends the sync (2026-12-25)
+
+After signing out, nobody expects that the app still exchanges data with the server.
+
+- Signing out ends the session and turns the sync off on this device. An API key which is still stored there is removed.
+- A sign-in which was started before and is completed with Microsoft only afterwards does not turn the sync on again. It creates a new session, because the user has signed in once more. As long as a session exists, the settings show it and offer to sign out, also if the sync does not use it. In that case signing out ends only the session.
+- The entries stay on the device, and the app says so.
+- The API key is offered as another way. It is used only after the user has entered it and turned on the sync again.
+- Other open tabs turn off the sync as well, before they would sync again. If the sync does not use the session, they show its end only when the settings are opened again; the access has ended nevertheless. What was set up in another tab since the sign-out there stays unchanged.
+- Without a connection to the server the sign-out fails with a message and changes nothing, because the session would continue to exist.
 
 ## Decision: change of the server address (2026-12-25)
 

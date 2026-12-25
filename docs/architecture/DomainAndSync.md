@@ -121,6 +121,9 @@ Undoing a deletion leads back to the state before it.
 - A restored database is noticed with certainty only if it gets a new id, see the [README](../../README.md#backup-and-restore).
 - A change whose date is outside `DateLimits` never wins, see [below](#dates-outside-the-limits).
 - Settings are not synced.
+- Every server needs HTTPS, except the one which provides the app, `localhost` and `127.0.0.1`. `SyncServer` contains this rule. The settings
+  use it to reject an address, and `SyncClient` checks it before each run, because an address can be stored since before the rule. The
+  result is then `NotEncrypted`, and nothing is sent. The [content security policy](Backend.md#response-headers) enforces the same in the browser.
 - The access belongs to one server. If the server address changes, `SettingsPage` removes the API key, stops using the account and turns
   the sync off. Entering the access again and turning on the sync is the consent to send all entries to the other server; the Entra
   sign-in does both for the server of the app. The page accepts them only if the stored address is the one which it shows, because another
@@ -210,5 +213,9 @@ The flow of a complete run is in the [run-time view](RuntimeView.md#sync-with-se
 
 - `/add` adds the current time, `/add?date=2026-12-24&time=08:15&note=Text` a specific one. The page then replaces itself in the browser
   history, so that a reload does not add another timestamp, and offers to undo.
-- `POST /api/v1/stamps` does the same directly in the backend, for iPhone Shortcuts.
+- Links add at most two timestamps within 15 minutes without asking (`LinkLimiter`), because a foreign link looks like one of the user.
+  The window slides, and each device has its own. What counts is the time at which the link was opened, not the time in the link.
+  After that, or if the counter cannot be read or saved, the user has to confirm the timestamp; a confirmed one does not count.
+- If the clock of the device was set back, stored times in the future are treated as now, so they expire after 15 minutes at the latest.
+- `POST /api/v1/stamps` adds a timestamp directly in the backend, for iPhone Shortcuts. It needs a key and has no such limit.
 - Both accept `inactive`, for automations whose time is only approximate.

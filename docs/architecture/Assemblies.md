@@ -43,8 +43,8 @@ The domain. It has no UI, no browser, no database and no NuGet package, so it ru
 |--------|---------|-----------------|
 | `Model` | Entries and settings, and the only place which creates or changes entries. | `TimeEntry`, `EntryFactory`, `TimeEntryValidator`, `DateLimits`, `AppSettings`, `WorkSettings` |
 | `Calculation` | Pairs timestamps and sums up days and periods. | `WorkCalculator`, `DaySummary`, `PeriodSummary`, `Periods`, `DurationFormat` |
-| `Storage` | Interfaces of the local store; each host implements them. | `IEntryStore`, `ISettingsStore`, `SyncState` |
-| `Sync` | Client side of the sync, and the contract which app and server share. | `SyncClient`, `ISyncAuthenticator`, `ApiRoutes`, `SyncRequest`, `SyncResponse`, `CoreJsonContext` |
+| `Storage` | Interfaces of the local store; each host implements them. | `IEntryStore`, `ISettingsStore`, `ILinkStore`, `SyncState` |
+| `Sync` | Client side of the sync, and the contract which app and server share. | `SyncClient`, `SyncServer`, `ISyncAuthenticator`, `ApiRoutes`, `SyncRequest`, `SyncResponse`, `CoreJsonContext` |
 | `Export` | Excel, PDF, CSV and JSON as byte arrays. | `ExportData`, `XlsxExporter`, `PdfExporter`, `CsvExporter`, `JsonExporter` |
 
 - The exporters write the file formats themselves. Translated texts are passed in (`ExportTexts`, `PdfTexts`), because `Core` has no resources.
@@ -76,7 +76,7 @@ The host for the browser. It is the only place which knows that the app runs in 
 | File | Content |
 |------|---------|
 | `Program.cs` | Entry point: registers the services, loads the settings, sets the language, starts the app. |
-| `IndexedDbStore.cs`, `js/store.js` | `IEntryStore` and `ISettingsStore` with IndexedDB. |
+| `IndexedDbStore.cs`, `js/store.js` | `IEntryStore`, `ISettingsStore` and `ILinkStore` with IndexedDB. |
 | `WebPlatform.cs`, `js/platform.js` | `IPlatform`: file download, clipboard, dialogs, resume events. |
 | `WebSyncLock.cs`, `js/sync-lock.js` | `ISyncLock` with the Web Locks API, which all tabs share. |
 | `js/update.js` | Registers the service worker and reports new versions. |

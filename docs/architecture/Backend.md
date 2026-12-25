@@ -62,7 +62,8 @@ The policy forbids everything (`default-src 'none'`) and then allows only what t
 
 - **Scripts, styles, images, manifest and service worker** only as files of the server. Inline scripts, inline styles and `style` attributes
   in the HTML are blocked. `'wasm-unsafe-eval'` allows compiling WebAssembly, but not `eval()` in JavaScript.
-- **Connections** to the server itself, to any server with HTTPS, and with HTTP only to `localhost` and `127.0.0.1`. The user can enter
+- **Connections** to the server itself, to any server with HTTPS, and with HTTP only to `localhost` and `127.0.0.1`. `SyncServer` in `Core`
+  checks the same rule, so that the app can name the reason; change both together. The user can enter
   any server for the sync, so the server which serves the app does not know its address. The policy therefore does not prevent
   a script from sending data away; it prevents foreign scripts from running. In the environment `Development`, WebSockets to
   `localhost` are allowed too, for hot reload.
@@ -228,7 +229,8 @@ flowchart LR
 - **The keys which protect the cookies are files**, so that sessions survive a new container: next to the SQLite file, or in
   `KeysPath`. They are not in SQL Server, because then every start of the server would wake up a paused database.
 - **In the app:** it asks `GET /api/v1/session` what is available. `SyncSettings.UseAccount` selects the session instead of the key, and
-  `SyncAuthenticator` applies it. After a successful sign-in the app does not keep the key.
+  `SyncAuthenticator` applies it. After a successful sign-in the app does not keep the key,
+  and signing out turns the sync off if it uses the session.
 - **Extension for MAUI:** the cookie works only for the app which the server itself provides. For a MAUI app add `AddJwtBearer` as another
   scheme of `TimekeeperApi`, and another `ISyncAuthenticator`.
 
