@@ -117,6 +117,35 @@ public sealed class SeveralTabsTests : AppContextBase
     }
 
     [Fact]
+    public async Task A_new_server_is_saved_although_another_tab_has_changed_it_too()
+    {
+        var page = OpenSettings();
+        Store.SlowSettings = true;
+        SaveInAnotherTab(s => s with { Sync = s.Sync with { ServerUrl = "https://other.example" } });
+
+        var reload = Get<SettingsService>().ReloadAsync();
+        await page.Find("input[name=server]").ChangeAsync(new() { Value = "https://mine.example" });
+        await reload;
+
+        Assert.Equal("https://mine.example", Store.Settings.Sync.ServerUrl);
+        page.WaitForAssertion(() => Assert.Equal("https://mine.example", page.Find("input[name=server]").GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task The_language_shown_is_the_one_in_use()
+    {
+        Store.Settings = Store.Settings with { Language = "de" };
+        var page = OpenSettings();
+
+        SaveInAnotherTab(s => s with { Language = "en", Work = s.Work with { WorkdayMinutes = 504 } });
+        await Get<SettingsService>().ReloadAsync();
+
+        page.WaitForAssertion(() => Assert.Equal("8:24", page.Find("input[name=workday]").GetAttribute("value")));
+        Assert.Equal("de", page.Find("select[name=language]").GetAttribute("value"));
+        Assert.Equal("de", OpenSettings().Find("select[name=language]").GetAttribute("value"));
+    }
+
+    [Fact]
     public async Task The_target_follows_a_workday_changed_in_another_tab()
     {
         await Seed(8);

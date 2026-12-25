@@ -44,7 +44,7 @@
         <h2>@L["Language"]</h2>
         <label>
             <span class="visually-hidden">@L["Language"]</span>
-            <select name="language" value="@(settings.Language ?? "")" @onchange="SetLanguageAsync">
+            <select name="language" value="@(Settings.LanguageAtStart ?? "")" @onchange="SetLanguageAsync">
                 <option value="">@L["LanguageAuto"]</option>
                 <option value="de" lang="de">Deutsch</option>
                 <option value="en" lang="en">English</option>
@@ -249,14 +249,16 @@
 
     private async Task SetServerAsync(ChangeEventArgs e)
     {
-        _server = (e.Value as string)?.Trim();
-        _serverError = !string.IsNullOrEmpty(_server)
-            && !(Uri.TryCreate(_server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
+        // A local copy, because a change from another tab can replace the field before the new address is saved.
+        var server = (e.Value as string)?.Trim();
+        _server = server;
+        _serverError = !string.IsNullOrEmpty(server)
+            && !(Uri.TryCreate(server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
         if (!_serverError)
         {
-            await SaveSyncAsync(s => string.IsNullOrEmpty(_server)
+            await SaveSyncAsync(s => string.IsNullOrEmpty(server)
                 ? s with { ServerUrl = null }
-                : s with { ServerUrl = _server, UseAccount = false });
+                : s with { ServerUrl = server, UseAccount = false });
         }
     }
 

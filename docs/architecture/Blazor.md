@@ -196,7 +196,8 @@ scripts cannot read.
 - The texts are in `Resources/Texts.resx` and `Texts.de.resx`, and components read them with `IStringLocalizer<Texts>`.
 - `LanguageResolver` takes the language from the settings or from the browser. The region of the device is kept, for example `de-CH`
   for the date format.
-- A change of the language reloads the app, because the culture is set only once at the start.
+- A change of the language reloads the app, because the culture is set only once at the start. Other open tabs keep their language, and
+  show it in the settings, until they are loaded again.
 
 ## Errors
 

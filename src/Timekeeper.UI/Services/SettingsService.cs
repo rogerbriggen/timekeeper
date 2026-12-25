@@ -13,6 +13,12 @@ public sealed class SettingsService(ISettingsStore store)
     /// <summary>Raised after a change in this tab, and when <see cref="ReloadAsync"/> finds one from another tab.</summary>
     public event Action? Changed;
 
+    /// <summary>
+    /// The language setting with which this tab has started. Its texts stay in this language until the app is loaded again,
+    /// also if another tab changes the setting.
+    /// </summary>
+    public string? LanguageAtStart { get; private set; }
+
     /// <summary>The settings as this tab knows them. Another tab may have changed them since.</summary>
     public async Task<AppSettings> GetAsync() => _current ?? await ReloadAsync();
 
@@ -27,6 +33,11 @@ public sealed class SettingsService(ISettingsStore store)
         try
         {
             loaded = await store.LoadAsync();
+            if (_current is null)
+            {
+                LanguageAtStart = loaded.Language;
+            }
+
             changed = _current is { } known && !IsSame(known, loaded);
             _current = loaded;
         }
