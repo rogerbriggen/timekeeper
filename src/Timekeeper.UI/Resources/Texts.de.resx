@@ -10,11 +10,13 @@
   <data name="ActivateHint" xml:space="preserve"><value>Dieser Zeitstempel zählt noch nicht. Beim Speichern wird er mit der hier eingetragenen Zeit aktiviert.</value></data>
   <data name="ActivateTimestamp" xml:space="preserve"><value>Zeitstempel aktivieren</value></data>
   <data name="Activated" xml:space="preserve"><value>Zeitstempel {0} aktiviert.</value></data>
+  <data name="AddConfirm" xml:space="preserve"><value>Ein Link möchte diesen Zeitstempel erfassen. Möchtest du ihn hinzufügen?</value></data>
   <data name="AddDateWithoutTime" xml:space="preserve"><value>Zu einem Datum gehört auch eine Zeit.</value></data>
   <data name="AddHours" xml:space="preserve"><value>Stunden erfassen</value></data>
   <data name="AddInvalidDate" xml:space="preserve"><value>Das Datum im Link ist ungültig. Erwartet: yyyy-MM-dd.</value></data>
   <data name="AddInvalidInactive" xml:space="preserve"><value>Der Wert von inactive im Link ist ungültig. Erwartet: true oder false.</value></data>
   <data name="AddInvalidTime" xml:space="preserve"><value>Die Zeit im Link ist ungültig. Erwartet: HH:mm.</value></data>
+  <data name="AddLinkLimit" xml:space="preserve"><value>Links erfassen höchstens {0} Zeitstempel innerhalb von {1} Minuten ohne Rückfrage. Danach fragt die App jedes Mal nach.</value></data>
   <data name="AddLinkParameters" xml:space="preserve"><value>Eine bestimmte Zeit und eine Notiz sind möglich:</value></data>
   <data name="AddLinkText" xml:space="preserve"><value>Dieser Link erfasst einen Zeitstempel zur aktuellen Zeit:</value></data>
   <data name="AddNoteTooLong" xml:space="preserve"><value>Die Notiz im Link ist zu lang.</value></data>

@@ -16,7 +16,7 @@ flowchart TB
     end
     subgraph core["Timekeeper.Core"]
         domain["EntryFactory, WorkCalculator,<br/>exporters, SyncClient"]
-        istores["IEntryStore, ISettingsStore"]
+        istores["IEntryStore, ISettingsStore,<br/>ILinkStore"]
     end
     subgraph web["Timekeeper.Web"]
         idb["IndexedDbStore"]
@@ -40,12 +40,13 @@ Pages never access a store. They read and change entries only through `EntryServ
 
 ## Host interfaces
 
-The host has to provide three interfaces and an `HttpClient`; `AddTimekeeperUi()` registers everything else.
+The host has to provide four interfaces and an `HttpClient`; `AddTimekeeperUi()` registers everything else.
 
 | Interface | Task | In the browser |
 |-----------|------|----------------|
 | `IEntryStore` | Entries and sync state. Each method is atomic. | `IndexedDbStore`, `store.js` |
 | `ISettingsStore` | Settings of this device. | `IndexedDbStore`, `store.js` |
+| `ILinkStore` | Counts the timestamps added by links, atomically for all tabs. | `IndexedDbStore`, `store.js` |
 | `IPlatform` | Save a file, clipboard, modal dialogs, reload, updates, and the event `Resumed`. | `WebPlatform`, `platform.js`, `update.js` |
 
 A MAUI Blazor Hybrid app implements the same interfaces, for example with SQLite and the share function of the device. For the sign-in
@@ -60,7 +61,7 @@ it also needs another `ISyncAuthenticator`, see [Authentication](Backend.md#auth
 | `/month/{date}` | `MonthPage` | Total, weeks and days of a month, PDF export |
 | `/export` | `ExportPage` | Export of any range as Excel, PDF, CSV or JSON |
 | `/settings` | `SettingsPage` | Workday, language, sync, sign-in, links for automation |
-| `/add` | `AddPage` | Adds a timestamp from the query parameters and goes to the day |
+| `/add` | `AddPage` | Adds a timestamp from the query parameters and goes to the day. Asks first if links have added too many. |
 | `/not-found` | `NotFoundPage` | Unknown address |
 
 Dates in addresses have the form `yyyy-MM-dd`. An invalid one leads to today.
@@ -124,6 +125,7 @@ flowchart LR
 | `EntryService` | All reading and changing of entries. Loads a period including its calculation, stores changes and requests a sync. |
 | `SettingsService` | Keeps the settings of this tab, saves changes one after the other, and reads them again before each sync. |
 | `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
+| `LinkLimiter` | Decides whether a link may add a timestamp without asking. |
 | `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in, and turns a sync with the account off with the sign-out. |
 | `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. Reports whether the user has cancelled. |
 | `ToastService` | The current message; it disappears after 8 seconds. |
@@ -180,6 +182,7 @@ finishes with the settings it has started with.
 |--------------|-----|---------|
 | `entries` | `id` | The entry as JSON, plus the fields for the indexes |
 | `meta` | `settings`, `sync` | The settings (`AppSettings`) and the sync state (`SyncState`), each as JSON |
+| `meta` | `links` | When links have added a timestamp without asking, as an array of milliseconds; at most two |
 
 | Index of `entries` | Contains | Used for |
 |--------------------|----------|----------|
@@ -234,7 +237,8 @@ the sync was set up independently of the session, maybe in another tab.
 ## Rules
 
 - No JavaScript, browser storage or `WebAssembly` package in `Timekeeper.UI`. Extend `IPlatform` instead.
-- Take the current time only from `TimeProvider`, so that the tests can control it.
+- Take the current time only from `TimeProvider`, so that the tests can control it. The one exception is `countLink` in `store.js`: it has to
+  read the clock inside its transaction. There are no automatic tests for JavaScript, so check changes of it in a browser.
 - Change entries only through `EntryService`, which triggers the refresh and the sync.
 - Add each text in both languages. `LocalizationTests` checks that.
 - Unsubscribe from events in `Dispose`: the services live longer than the pages.

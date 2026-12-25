@@ -18,6 +18,7 @@ builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(appUrl) }
 builder.Services.AddScoped<IndexedDbStore>();
 builder.Services.AddScoped<IEntryStore>(s => s.GetRequiredService<IndexedDbStore>());
 builder.Services.AddScoped<ISettingsStore>(s => s.GetRequiredService<IndexedDbStore>());
+builder.Services.AddScoped<ILinkStore>(s => s.GetRequiredService<IndexedDbStore>());
 builder.Services.AddScoped(s => new WebPlatform(s.GetRequiredService<IJSRuntime>(), appUrl));
 builder.Services.AddScoped<IPlatform>(s => s.GetRequiredService<WebPlatform>());
 builder.Services.AddTimekeeperUi();

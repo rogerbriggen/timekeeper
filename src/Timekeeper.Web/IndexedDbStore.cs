@@ -28,7 +28,7 @@ internal sealed record PushedKey(string Id, string Modified);
 [JsonSerializable(typeof(List<PushedKey>))]
 internal sealed partial class StoreJsonContext : JsonSerializerContext;
 
-internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStore
+internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStore, ILinkStore
 {
     private const string SettingsKey = "settings";
     private const string SyncKey = "sync";
@@ -80,6 +80,9 @@ internal sealed class IndexedDbStore(IJSRuntime js) : IEntryStore, ISettingsStor
 
     public Task SaveAsync(AppSettings settings, CancellationToken ct = default) =>
         InvokeVoidAsync("putMeta", ct, SettingsKey, JsonSerializer.Serialize(settings, CoreJsonContext.Default.AppSettings));
+
+    public Task<bool> TryCountAsync(TimeSpan window, int max, CancellationToken ct = default) =>
+        InvokeAsync<bool>("countLink", ct, (long)window.TotalMilliseconds, max);
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

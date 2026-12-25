@@ -264,6 +264,8 @@ code { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 ol { padding-left: 1.25rem; }
 li code { display: block; }
 
+.request-note { white-space: pre-line; overflow-wrap: anywhere; }
+
 .dialog {
     width: min(28rem, calc(100vw - 1.5rem));
     max-height: calc(100dvh - 2rem);
