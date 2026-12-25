@@ -56,7 +56,8 @@ Settings can come from `appsettings.json`, from environment variables (`Timekeep
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
-| `Timekeeper:ApiKey` | empty | Key for the API, at least 16 printable ASCII characters. If empty, no key is accepted; without Entra every API call is then rejected. |
+| `Timekeeper:ApiKey` | empty | Key for the whole API, at least 16 printable ASCII characters. If empty, only the Entra sign-in can sync; without Entra nothing can. |
+| `Timekeeper:StampApiKey` | empty | Optional second key which can only add timestamps, for iPhone Shortcuts and other automations. Same rules, and it must differ from `ApiKey`. In Docker `TIMEKEEPER_STAMP_API_KEY`. |
 | `Timekeeper:UserId` | `default` | User to whom the data of this key belongs. |
 | `Timekeeper:TimeZone` | `Europe/Zurich` | Time zone for timestamps which the server creates itself. |
 | `Timekeeper:Database` | `Sqlite` | `Sqlite` or `SqlServer` (also for Azure SQL Database). |
@@ -95,7 +96,8 @@ Set the three settings above to the directory (tenant) id, the application (clie
 Only this user can sign in, and gets the same data as the API key. The app then shows *Sign in with Microsoft* under
 *Settings*. The sign-in lasts 90 days.
 
-The API key works as before, and iPhone shortcuts still need it. The sign-in is only available if the server also
+The API key works as before. iPhone shortcuts cannot use the sign-in and still need a key; `Timekeeper:StampApiKey` is enough for
+them, so with Entra you can leave `Timekeeper:ApiKey` empty. The sign-in is only available if the server also
 provides the app.
 
 ### Backup and restore
@@ -147,7 +149,8 @@ backend directly; the app receives the timestamp with the next sync:
 
 1. Add the action *Get Contents of URL* with `https://<your server>/api/v1/stamps`.
 2. Set the method to `POST`.
-3. Add the header `X-Api-Key` with your key.
+3. Add the header `X-Api-Key` with the value of `Timekeeper:StampApiKey`. The API key works too, but gives access to all your data:
+   whoever gets the shortcut could then read, change and delete every entry.
 4. Optionally add a JSON body: `{ "time": "2026-12-24T08:15:00+01:00", "note": "Office" }`. Both are optional; the time needs a UTC offset.
    With `"inactive": true` the timestamp is inactive.
 
@@ -156,7 +159,7 @@ The shortcut can be started from the Home Screen, with Siri, or by an automation
 The same call in PowerShell:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:5080/api/v1/stamps" -Headers @{ "X-Api-Key" = "<key>" }
+Invoke-RestMethod -Method Post -Uri "http://localhost:5080/api/v1/stamps" -Headers @{ "X-Api-Key" = "<stamp key>" }
 ```
 
 ### Inactive timestamps, for example with geofencing

@@ -88,10 +88,12 @@ In the folder of this repository. The image is built on your PC, because the VM 
 
 ```powershell
 $apiKey = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$stampKey = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 @"
 COMPOSE_FILE=compose.yaml:compose.https.yaml
 TIMEKEEPER_HOST=$hostName
 TIMEKEEPER_API_KEY=$apiKey
+TIMEKEEPER_STAMP_API_KEY=$stampKey
 TIMEKEEPER_ENTRA_TENANT_ID=$tenantId
 TIMEKEEPER_ENTRA_CLIENT_ID=$appId
 TIMEKEEPER_ENTRA_USER_OBJECT_ID=$userId
@@ -108,11 +110,14 @@ ssh $vm "cd timekeeper && chmod 600 .env && sudo docker load -i timekeeper.tar &
 az network nsg rule delete -g $rg --nsg-name timekeeperNSG -n ssh
 ```
 
-Put the API key into your password manager, then delete `azure.env` and `timekeeper.tar`. If you use Entra and no iPhone
-shortcuts, leave `TIMEKEEPER_API_KEY` empty: then nobody gets in without your Microsoft account.
+There are two keys: the API key gives access to everything, the stamp key can only add timestamps and is meant for iPhone
+shortcuts. Leave empty what you do not need: with Entra the API key (`$apiKey = ""`), because then nobody can read or change
+your entries without your Microsoft account, and without shortcuts the stamp key (`$stampKey = ""`).
+
+Put the keys into your password manager, then delete `azure.env` and `timekeeper.tar`.
 
 Open `https://<host name>`, install the app, and under *Settings* either choose *Sign in with Microsoft* or turn on sync
-and enter the API key. iPhone shortcuts always use the API key.
+and enter the API key. iPhone shortcuts cannot sign in with Microsoft; give them the stamp key.
 
 ## 5. Operate
 
@@ -128,14 +133,15 @@ and enter the API key. iPhone shortcuts always use the API key.
   ```
 
   The copy contains your data and the keys of the sessions, so keep it private. To restore, see the [README](../README.md#backup-and-restore).
-- **Lost device:** entries on the device cannot be deleted remotely. Lock the server for it: change the API key in `.env`, and
+- **Lost device:** entries on the device cannot be deleted remotely. Lock the server for it: change both keys in `.env`, and
   end all Entra sessions with `sudo docker compose exec timekeeper rm -r /data/keys`; then run `sudo docker compose up -d --force-recreate`.
 - **Remove everything:** `az group delete -n timekeeper` and `az ad app delete --id $appId`.
 
 ## What protects your data on the VM
 
 - HTTPS only, with a certificate which Caddy renews itself. The server is not reachable past Caddy.
-- The API rejects every call without the key or a session. The key has 256 bits and cannot be guessed.
+- The API rejects every call without a key or a session. The keys have 256 bits and cannot be guessed. The stamp key in a
+  shortcut can add timestamps, but not read, change or delete any.
 - With Entra the browser gets only a session cookie which scripts cannot read. It ends after 90 days, or at once if you
   change the allowed account. Blocking the account in Entra alone does not end a running session.
 - SSH is closed except during maintenance and accepts only your key. Azure encrypts the disk at rest.
@@ -168,7 +174,7 @@ and [free database](https://learn.microsoft.com/azure/azure-sql/database/free-ti
   day. The app needs about 3 MB for each installation or update. If a limit is reached, Azure stops the app until the
   limit is reset, in most cases the next day.
 - **No own domain**, only `*.azurewebsites.net`, and **no SLA** for either part.
-- Only requests with the API key or a session use the database. Visits of strangers and `/health` do not wake it up.
+- Only requests with a key or a session use the database. Visits of strangers and `/health` do not wake it up.
 
 ## 1. Create the app and the database
 
@@ -229,9 +235,11 @@ In the folder of this repository, with the [.NET 11 SDK](https://dotnet.microsof
 
 ```powershell
 $apiKey = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$stampKey = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 $settings = [ordered]@{
   ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
   Timekeeper__ApiKey = $apiKey
+  Timekeeper__StampApiKey = $stampKey
   Timekeeper__Database = "SqlServer"
   Timekeeper__SqlServerConnectionString = "Server=tcp:$app.database.windows.net,1433;Database=timekeeper;Authentication=Active Directory Managed Identity;Encrypt=True;Connect Timeout=30;Pooling=False"
   Timekeeper__KeysPath = "/home/timekeeper/keys"
@@ -251,7 +259,8 @@ az webapp deploy -g $rg -n $app --type zip --src-path artifacts/azure/timekeeper
 `Pooling=False` closes each connection at once. A pooled one would stay open for some minutes and keep the database online.
 Only `/home` is persistent; the folder `keys` there is what keeps the Entra sessions valid after a restart.
 
-Put the API key into your password manager, then delete the folder `artifacts/azure`. Open `https://<host name>` and continue
+As with the VM, leave the API key empty if you use Entra, and the stamp key if you have no shortcuts. Put the keys into your
+password manager, then delete the folder `artifacts/azure`. Open `https://<host name>` and continue
 as with the VM. The first sync takes the longest, because it also creates the tables.
 
 If the sync does not work, look at the log with `az webapp log tail -g $rg -n $app`. *Login failed* means that step 2 is
@@ -266,17 +275,17 @@ and the same three roles instead: allow SQL authentication on the server and rep
 - **Update Timekeeper:** delete `artifacts/azure` and repeat the last three commands of step 4. Azure updates .NET itself.
 - **Backup:** Azure keeps backups for seven days. A restored database is not free any more, so delete it when it is no
   longer needed. Each synced device also has all entries and fills an empty server again.
-- **Lost device:** change `Timekeeper__ApiKey`, and set `Timekeeper__KeysPath` to a new folder, for example `/home/timekeeper/keys2`,
-  which ends all Entra sessions.
+- **Lost device:** change `Timekeeper__ApiKey` and `Timekeeper__StampApiKey`, and set `Timekeeper__KeysPath` to a new folder,
+  for example `/home/timekeeper/keys2`, which ends all Entra sessions.
 - **Remove everything:** `az group delete -n timekeeper-free` and `az ad app delete --id $appId`.
 
 ## What protects your data in App Service
 
-- HTTPS only, with a certificate of Azure. The API rejects every call without the key or a session, as with the VM.
+- HTTPS only, with a certificate of Azure. The API rejects every call without a key or a session, as with the VM.
 - The database accepts only Entra identities: yours as administrator and that of the app, which can only read and write data
   and change tables. No password exists which could leak.
 - The firewall rule `0.0.0.0` lets all Azure services reach the SQL server, also those of other customers, because F1 has no
   private network. They still cannot sign in. Everything else on the internet is blocked.
-- The API key is in the settings of the app, which only accounts with write access to your subscription can read. FTP and
+- The keys are in the settings of the app, which only accounts with write access to your subscription can read. FTP and
   deployment passwords are turned off.
 - Azure encrypts the database and its backups. The folder with the session keys is on the encrypted storage of App Service.

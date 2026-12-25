@@ -115,7 +115,7 @@
   <data name="Shortcut2" xml:space="preserve"><value>On the iPhone open Shortcuts, create a new shortcut and add the action “Get Contents of URL”.</value></data>
   <data name="Shortcut3" xml:space="preserve"><value>URL:</value></data>
   <data name="Shortcut4" xml:space="preserve"><value>Expand the action and set the method to POST.</value></data>
-  <data name="Shortcut5" xml:space="preserve"><value>Add this header with your API key as value:</value></data>
+  <data name="Shortcut5" xml:space="preserve"><value>Add this header. Its value is the key for timestamps if the server has one, otherwise the API key:</value></data>
   <data name="Shortcut6" xml:space="preserve"><value>Name the shortcut, then run it from the home screen, with Siri or in an automation.</value></data>
   <data name="ShortcutsTitle" xml:space="preserve"><value>iPhone Shortcuts</value></data>
   <data name="SignAdd" xml:space="preserve"><value>Add</value></data>

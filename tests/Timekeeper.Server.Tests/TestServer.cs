@@ -48,7 +48,8 @@ internal sealed class TestServer(
     string userId = "default",
     string timeZone = "Europe/Zurich",
     string? allowedOrigin = null,
-    FakeEntra? entra = null) : WebApplicationFactory<Program>
+    FakeEntra? entra = null,
+    string stampApiKey = "") : WebApplicationFactory<Program>
 {
     public const string Key = "test-api-key-0123456789";
 
@@ -68,6 +69,7 @@ internal sealed class TestServer(
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Timekeeper:ApiKey", apiKey);
+        builder.UseSetting("Timekeeper:StampApiKey", stampApiKey);
         builder.UseSetting("Timekeeper:UserId", userId);
         builder.UseSetting("Timekeeper:TimeZone", timeZone);
         if (allowedOrigin is not null)
