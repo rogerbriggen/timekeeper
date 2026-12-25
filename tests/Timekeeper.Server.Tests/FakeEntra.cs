@@ -100,9 +100,9 @@ internal sealed class Browser(TestServer server) : IDisposable
     }
 
     /// <summary>Runs the whole sign-in and returns the address to which the server finally redirects.</summary>
-    public async Task<string?> SignInAsync(Func<string, string> createToken)
+    public async Task<string?> SignInAsync(Func<string, string> createToken, string address = ApiRoutes.SignIn)
     {
-        using var start = await SendAsync(HttpMethod.Get, ApiRoutes.SignIn);
+        using var start = await SendAsync(HttpMethod.Get, address);
         Assert.True(start.StatusCode == HttpStatusCode.Redirect, await start.Content.ReadAsStringAsync());
         var query = QueryHelpers.ParseQuery(start.Headers.Location!.Query);
 

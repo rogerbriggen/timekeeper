@@ -25,6 +25,7 @@ function isInstalledIosApp() {
     return ios && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
 }
 
+// Returns false if the user has closed the share sheet without choosing anything. A download cannot report that.
 export async function saveFile(name, type, content) {
     const blob = new Blob([content], { type });
 
@@ -34,10 +35,10 @@ export async function saveFile(name, type, content) {
         if (navigator.canShare({ files })) {
             try {
                 await navigator.share({ files });
-                return;
+                return true;
             } catch (error) {
                 if (error.name === 'AbortError') {
-                    return;
+                    return false;
                 }
             }
         }
@@ -53,6 +54,7 @@ export async function saveFile(name, type, content) {
 
     // The download may start after the click has returned.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return true;
 }
 
 export const copyText = text => navigator.clipboard.writeText(text);

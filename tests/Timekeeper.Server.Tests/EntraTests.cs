@@ -94,6 +94,21 @@ public sealed class EntraTests : IDisposable
     }
 
     [Theory]
+    [InlineData("11111111-2222-3333-4444-555555555555", "&attempt=11111111-2222-3333-4444-555555555555")]
+    [InlineData("https://foreign.example", "")]
+    [InlineData("", "")]
+    public async Task OnlyAValidAttemptIsReturnedToTheApp(string attempt, string expected)
+    {
+        await using var server = new TestServer(_database, entra: _entra);
+        using var browser = new Browser(server);
+
+        var location = await browser.SignInAsync(
+            nonce => _entra.Token(nonce), $"{ApiRoutes.SignIn}?{ApiRoutes.SignInAttempt}={Uri.EscapeDataString(attempt)}");
+
+        Assert.Equal(EntraSignIn.SucceededUrl + expected, location);
+    }
+
+    [Theory]
     [InlineData("user")]
     [InlineData("issuer")]
     [InlineData("audience")]
