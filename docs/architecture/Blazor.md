@@ -227,7 +227,8 @@ tab has changed the server address in the meantime.
 ## Rules
 
 - No JavaScript, browser storage or `WebAssembly` package in `Timekeeper.UI`. Extend `IPlatform` instead.
-- Take the current time only from `TimeProvider`, so that the tests can control it.
+- Take the current time only from `TimeProvider`, so that the tests can control it. The one exception is `countLink` in `store.js`: it has to
+  read the clock inside its transaction. There are no automatic tests for JavaScript, so check changes of it in a browser.
 - Change entries only through `EntryService`, which triggers the refresh and the sync.
 - Add each text in both languages. `LocalizationTests` checks that.
 - Unsubscribe from events in `Dispose`: the services live longer than the pages.
