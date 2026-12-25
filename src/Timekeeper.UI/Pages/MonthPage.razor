@@ -60,7 +60,10 @@
         _error = false;
         try
         {
-            Toasts.Show(L["Exported", await Exporter.ExportAsync(month.From, month.To, ExportFormat.Pdf)]);
+            if (await Exporter.ExportAsync(month.From, month.To, ExportFormat.Pdf) is { } name)
+            {
+                Toasts.Show(L["Exported", name]);
+            }
         }
         catch (Exception)
         {
