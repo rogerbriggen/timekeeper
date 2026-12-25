@@ -177,6 +177,7 @@ address changes or when the field in the settings is emptied.
 
 The backend returns from the sign-in to `/settings?signin=ok`, but a foreign link can lead there too. `AccountService` therefore stores a
 random id in `SyncSettings.SignInAttempt` before the app leaves, and accepts the result only with this id and only once.
+A change of the server address removes the id, so that a late result cannot undo it.
 
 ## Offline support and installation
 

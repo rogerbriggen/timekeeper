@@ -1,5 +1,7 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Timekeeper.Core.Model;
+using Timekeeper.Core.Sync;
 using Timekeeper.UI.Pages;
 using Timekeeper.UI.Services;
 
@@ -48,6 +50,23 @@ public sealed class ServerChangeTests : AppContextBase
         page.Find("input[name=server]").Change(Server);
 
         Assert.Equal(new SyncSettings { ServerUrl = Server }, Store.Settings.Sync);
+    }
+
+    [Fact]
+    public void A_sign_in_which_returns_after_the_change_to_another_server_is_not_accepted()
+    {
+        var attempt = Guid.NewGuid();
+        var page = Open(null);
+        Store.Settings = Store.Settings with { Sync = Store.Settings.Sync with { SignInAttempt = attempt } };
+        page.Find("input[name=server]").Change(Server);
+        page.Find("input[name=api-key]").Change("other-key");
+        Backend.Session = new SessionInfo(true, true, "Test User");
+
+        Get<NavigationManager>().NavigateTo($"settings?signin=ok&attempt={attempt}");
+        var returned = Render<SettingsPage>();
+
+        returned.WaitForElement("[role=alert]");
+        Assert.Equal(new SyncSettings { ServerUrl = Server, ApiKey = "other-key" }, Store.Settings.Sync);
     }
 
     [Theory]

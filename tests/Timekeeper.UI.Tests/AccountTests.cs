@@ -87,7 +87,7 @@ public sealed class AccountTests : AppContextBase
         Store.Settings = Store.Settings with
         {
             Language = "de",
-            Sync = new SyncSettings { Enabled = true, ServerUrl = "https://sync.example", ApiKey = "test-key" },
+            Sync = new SyncSettings { Enabled = true, ApiKey = "test-key" },
         };
         Backend.Session = SignedIn;
 
