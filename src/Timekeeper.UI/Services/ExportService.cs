@@ -17,7 +17,8 @@ public enum ExportFormat
 
 public sealed class ExportService(EntryService entries, IPlatform platform, TimeProvider time, IStringLocalizer<Texts> texts)
 {
-    public async Task<string> ExportAsync(DateOnly from, DateOnly to, ExportFormat format)
+    /// <summary>Returns the name of the file, or null if the user has cancelled.</summary>
+    public async Task<string?> ExportAsync(DateOnly from, DateOnly to, ExportFormat format)
     {
         var data = await entries.LoadAsync(from, to);
         var export = new ExportData(data.Summary, data.Entries);
@@ -31,8 +32,7 @@ public sealed class ExportService(EntryService entries, IPlatform platform, Time
         };
 
         var name = string.Create(CultureInfo.InvariantCulture, $"timekeeper_{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.{extension}");
-        await platform.SaveFileAsync(name, contentType, content);
-        return name;
+        return await platform.SaveFileAsync(name, contentType, content) ? name : null;
     }
 
     private PdfTexts ReportTexts(DateOnly from, DateOnly to) => new()

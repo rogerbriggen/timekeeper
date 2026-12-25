@@ -226,7 +226,8 @@ sequenceDiagram
 ```
 
 A reset happens if the device syncs with another server, or if the database was replaced or restored. The devices then fill the
-server again, which is why a new database can start empty.
+server again, which is why a new database can start empty. After a change of the server address the user has to turn on the
+sync again first, see [Domain and sync rules](DomainAndSync.md#sync).
 
 ### Timestamp from a link
 
@@ -284,17 +285,19 @@ sequenceDiagram
     participant M as Entra ID
 
     U->>A: Sign in with Microsoft
-    A->>S: GET /api/auth/signin
+    A->>A: store a random id<br/>of this attempt
+    A->>S: GET /api/auth/signin?attempt=id
     S-->>A: redirect to Entra
     A->>M: sign-in page
     U->>M: account and second factor
     M-->>S: ID token, by form post to<br/>/api/auth/callback
     S->>S: check the token,<br/>compare the object id
     alt the configured account
-        S-->>A: session cookie, redirect to<br/>/settings?signin=ok
+        S-->>A: session cookie, redirect to<br/>/settings?signin=ok&attempt=id
+        A->>A: compare the id
         A->>S: GET /api/v1/session
         S-->>A: signed in, name
-        A->>A: use the account<br/>for the sync
+        A->>A: use the account for the sync,<br/>remove the API key
         A->>S: POST /api/v1/sync, cookie
     else another account or an error
         S-->>A: redirect to<br/>/settings?signin=failed

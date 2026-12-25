@@ -55,9 +55,13 @@
     <section class="card">
         <h2>@L["Sync"]</h2>
         <label class="toggle">
-            <input type="checkbox" name="sync-enabled" checked="@settings.Sync.Enabled" @onchange="SetEnabledAsync" />
+            <input @key="_inputVersion" type="checkbox" name="sync-enabled" checked="@settings.Sync.Enabled" @onchange="SetEnabledAsync" />
             <span>@L["SyncEnable"]</span>
         </label>
+        @if (!settings.Sync.Enabled)
+        {
+            <p class="hint sync-upload">@L["SyncSendsAll"]</p>
+        }
         <label>
             <span>@L["ServerUrl"]</span>
             <input type="url" name="server" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@L["ServerUrlSameOrigin"]"
@@ -67,6 +71,14 @@
         {
             <p class="error" role="alert">@L["ErrorServerUrl"]</p>
         }
+        else if (_changedElsewhere)
+        {
+            <p class="error server-changed-elsewhere" role="alert">@L["ServerChangedElsewhere"]</p>
+        }
+        else if (_accessRemoved && settings.Sync is { Enabled: false, ApiKey: null })
+        {
+            <p class="server-changed" role="status">@L["ServerChanged"]</p>
+        }
         @if (settings.Sync.UseAccount)
         {
             <p class="account">@(_session is { IsSignedIn: true, Name: { Length: > 0 } name } ? L["SignedInAs", name] : L["AccountUsed"])</p>
@@ -75,7 +87,7 @@
         {
             <label>
                 <span>@L["ApiKey"]</span>
-                <input type="password" name="api-key" autocomplete="off" value="@settings.Sync.ApiKey" @onchange="SetKeyAsync" />
+                <input @key="_inputVersion" type="password" name="api-key" autocomplete="off" value="@settings.Sync.ApiKey" @onchange="SetKeyAsync" />
             </label>
         }
         @if (_accountError is { } accountError)
@@ -143,6 +155,10 @@
     private string? _server;
     private bool _workdayError;
     private bool _serverError;
+    private bool _accessRemoved;
+    private bool _changedElsewhere;
+    private int _inputVersion;
+    private int _serverEdit;
     private bool? _copied;
     private SessionInfo? _session;
     private string? _accountError;
@@ -245,27 +261,74 @@
         await Platform.ReloadAsync();
     }
 
-    private Task SetEnabledAsync(ChangeEventArgs e) => SaveSyncAsync(s => s with { Enabled = e.Value is true });
+    private Task SetEnabledAsync(ChangeEventArgs e) => e.Value is true
+        ? GrantAccessAsync(s => s with { Enabled = true })
+        : SaveSyncAsync(s => s with { Enabled = false });
 
     private async Task SetServerAsync(ChangeEventArgs e)
     {
         // A local copy, because a change from another tab can replace the field before the new address is saved.
         var server = (e.Value as string)?.Trim();
+        _serverEdit++;
         _server = server;
         _serverError = !string.IsNullOrEmpty(server)
             && !(Uri.TryCreate(server, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
+        _changedElsewhere = false;
         if (!_serverError)
         {
-            await SaveSyncAsync(s => string.IsNullOrEmpty(server)
-                ? s with { ServerUrl = null }
-                : s with { ServerUrl = server, UseAccount = false });
+            await SaveSyncAsync(s => ChangeServer(s, string.IsNullOrEmpty(server) ? null : server));
         }
     }
+
+    // The key belongs to the previous server, and another one gets all entries. So nothing may be sent to it before
+    // the user has turned on the sync again.
+    private SyncSettings ChangeServer(SyncSettings sync, string? server)
+    {
+        if (IsSameServer(sync.ServerUrl, server))
+        {
+            return sync with { ServerUrl = server };
+        }
+
+        _accessRemoved = sync.Enabled || sync.UseAccount || !string.IsNullOrEmpty(sync.ApiKey);
+        return sync with { ServerUrl = server, Enabled = false, UseAccount = false, ApiKey = null };
+    }
+
+    private static bool IsSameServer(string? a, string? b) => Normalize(a) == Normalize(b);
+
+    private static string Normalize(string? address) => address?.Trim().TrimEnd('/') ?? "";
 
     private Task SetKeyAsync(ChangeEventArgs e)
     {
         var key = (e.Value as string)?.Trim();
-        return SaveSyncAsync(s => s with { ApiKey = string.IsNullOrEmpty(key) ? null : key });
+        return string.IsNullOrEmpty(key)
+            ? SaveSyncAsync(s => s with { ApiKey = null })
+            : GrantAccessAsync(s => s with { ApiKey = key });
+    }
+
+    // The user agrees to the address which is shown. The stored one can differ, because another tab has changed it or
+    // because the input is invalid.
+    private async Task GrantAccessAsync(Func<SyncSettings, SyncSettings> change)
+    {
+        // Read before waiting, because other inputs can change the address before this one is processed.
+        var (shown, edit) = (_server, _serverEdit);
+        var isShown = false;
+        if (!_serverError)
+        {
+            await SaveSyncAsync(s => (isShown = IsSameServer(s.ServerUrl, shown)) ? change(s) : s);
+
+            // An address which the user has entered in the meantime stays.
+            if (edit == _serverEdit)
+            {
+                _changedElsewhere = !isShown;
+                _server = isShown ? shown : _settings!.Sync.ServerUrl;
+            }
+        }
+
+        if (!isShown)
+        {
+            // The settings are unchanged, so only new elements discard what the user has entered.
+            _inputVersion++;
+        }
     }
 
     private async Task SaveSyncAsync(Func<SyncSettings, SyncSettings> change)

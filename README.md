@@ -38,6 +38,9 @@ docker compose up -d --build
 The app is then available on port 8080, the database is in the volume `timekeeper-data`. You can also put the
 variables into a `.env` file next to `compose.yaml`.
 
+The image is built with the .NET SDK of its base image, which must be at least the version in [global.json](global.json). If the
+build reports that no compatible SDK was found, your local base image is too old: run `docker compose build --pull`.
+
 **HTTPS is required** for installation, offline use and the clipboard on every device except `localhost`. Put a reverse
 proxy with a certificate in front (for example Caddy, Traefik or nginx) and set `TIMEKEEPER_FORWARDED_HEADERS=true`.
 Or let the included Caddy do it, which gets a certificate for your public host name:
@@ -95,8 +98,8 @@ Set the three settings above to the directory (tenant) id, the application (clie
 Only this user can sign in, and gets the same data as the API key. The app then shows *Sign in with Microsoft* under
 *Settings*. The sign-in lasts 90 days.
 
-The API key works as before, and iPhone shortcuts still need it. The sign-in is only available if the server also
-provides the app.
+The API key works as before, and iPhone shortcuts still need it. After a successful sign-in the app removes the key from
+the device, so keep it in your password manager. The sign-in is only available if the server also provides the app.
 
 ### Backup and restore
 
@@ -128,6 +131,9 @@ Serve `publish/wwwroot` at the root of a domain, and answer unknown paths with `
 - **Windows:** open the address in Edge or Chrome and choose *Install* in the address bar.
 
 Then turn on sync under *Settings* and enter the API key, or sign in with Microsoft if the server offers it. Leave the server address empty if the server also provides the app.
+
+Sync sends all entries of the device to the server. If you change the server address, the app therefore turns sync off and
+removes the API key. Set up the access to the new server, then turn sync on again.
 
 ## Links and shortcuts
 
