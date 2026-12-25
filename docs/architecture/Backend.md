@@ -54,7 +54,7 @@ The routes which the app calls are in `ApiRoutes` in `Timekeeper.Core`.
 | `POST /api/v1/sync` | API key or session | Exchange changes, up to 500 entries and 2 MB per request |
 | `POST /api/v1/stamps` | API key only | Add one timestamp; the body is optional, up to 16 KB |
 | `GET /api/v1/session` | anonymous | Is the Entra sign-in available, and who is signed in? |
-| `GET /api/auth/signin` | anonymous | Starts the sign-in; 404 without Entra |
+| `GET /api/auth/signin` | anonymous | Starts the sign-in; 404 without Entra. The optional GUID `attempt` is returned to the app after a successful sign-in |
 | `POST /api/auth/callback` | Entra | Receives the ID token; exists only with Entra |
 | `POST /api/auth/signout` | anonymous | Ends the session, if there is one |
 | `GET /health` | anonymous | The process is running; does not check the database |
@@ -195,7 +195,7 @@ flowchart LR
 - **The keys which protect the cookies are files**, so that sessions survive a new container: next to the SQLite file, or in
   `KeysPath`. They are not in SQL Server, because then every start of the server would wake up a paused database.
 - **In the app:** it asks `GET /api/v1/session` what is available. `SyncSettings.UseAccount` selects the session instead of the key, and
-  `SyncAuthenticator` applies it.
+  `SyncAuthenticator` applies it. After a successful sign-in the app does not keep the key.
 - **Extension for MAUI:** the cookie works only for the app which the server itself provides. For a MAUI app add `AddJwtBearer` as another
   scheme of `TimekeeperApi`, and another `ISyncAuthenticator`.
 

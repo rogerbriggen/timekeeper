@@ -113,7 +113,7 @@ Put the API key into your password manager, then delete `azure.env` and `timekee
 shortcuts, leave `TIMEKEEPER_API_KEY` empty: then nobody gets in without your Microsoft account.
 
 Open `https://<host name>`, install the app, and under *Settings* either choose *Sign in with Microsoft* or turn on sync
-and enter the API key. iPhone shortcuts always use the API key.
+and enter the API key. iPhone shortcuts always use the API key. The sign-in removes a key which was entered in the app before.
 
 ## 5. Operate
 

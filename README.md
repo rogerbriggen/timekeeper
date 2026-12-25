@@ -98,8 +98,8 @@ Set the three settings above to the directory (tenant) id, the application (clie
 Only this user can sign in, and gets the same data as the API key. The app then shows *Sign in with Microsoft* under
 *Settings*. The sign-in lasts 90 days.
 
-The API key works as before, and iPhone shortcuts still need it. The sign-in is only available if the server also
-provides the app.
+The API key works as before, and iPhone shortcuts still need it. After a successful sign-in the app removes the key from
+the device, so keep it in your password manager. The sign-in is only available if the server also provides the app.
 
 ### Backup and restore
 

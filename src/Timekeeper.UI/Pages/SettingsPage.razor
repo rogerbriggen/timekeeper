@@ -99,7 +99,7 @@
             <div class="actions">
                 @if (CanSignIn)
                 {
-                    <button type="button" class="button sign-in" @onclick="Account.SignIn">@L["SignInMicrosoft"]</button>
+                    <button type="button" class="button sign-in" @onclick="SignInAsync">@L["SignInMicrosoft"]</button>
                 }
                 @if (settings.Sync.UseAccount)
                 {
@@ -216,6 +216,19 @@
         Navigation.NavigateTo("settings", replace: true);
     }
 
+    private async Task SignInAsync()
+    {
+        if (!await Account.SignInAsync())
+        {
+            _settings = await Settings.GetAsync();
+            if (!_serverError)
+            {
+                _server = _settings.Sync.ServerUrl;
+                _changedElsewhere = true;
+            }
+        }
+    }
+
     private async Task SignOutAsync()
     {
         _accountError = null;
@@ -279,7 +292,7 @@
     }
 
     // The key belongs to the previous server, and another one gets all entries. So nothing may be sent to it before
-    // the user has turned on the sync again.
+    // the user has turned on the sync again. A sign-in which has not returned yet would undo the change, so it is not accepted any more.
     private SyncSettings ChangeServer(SyncSettings sync, string? server)
     {
         if (IsSameServer(sync.ServerUrl, server))
@@ -288,7 +301,7 @@
         }
 
         _accessRemoved = sync.Enabled || sync.UseAccount || !string.IsNullOrEmpty(sync.ApiKey);
-        return sync with { ServerUrl = server, Enabled = false, UseAccount = false, ApiKey = null };
+        return sync with { ServerUrl = server, Enabled = false, UseAccount = false, ApiKey = null, SignInAttempt = null };
     }
 
     private static bool IsSameServer(string? a, string? b) => Normalize(a) == Normalize(b);

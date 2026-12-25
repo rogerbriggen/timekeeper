@@ -78,6 +78,14 @@ A spreadsheet runs a CSV field as a formula if it starts with a character such a
 - The JSON export contains every note unchanged and is the format for further processing. The Excel export stores notes as text and does not need the apostrophe.
 - The protection assumes that the file is read with its separator `;`. If a program splits the lines at another character, a part of a note can still become the start of a field.
 
+## Decision: API key after the sign-in with Entra ID (2026-12-25)
+
+The API key is stored in the browser, where scripts of the app can read it. The session of the sign-in is in a cookie which they cannot read.
+
+- After a successful sign-in the app removes the stored API key from the device. A failed sign-in changes nothing, and neither does a foreign link to the page which completes the sign-in.
+- To use the key again on the device, it has to be entered again. It stays valid on the server, for iPhone Shortcuts and other devices.
+- The key is not encrypted in the browser. The key for the encryption would have to be there as well, so this would hardly protect it.
+
 ## Decision: change of the server address (2026-12-25)
 
 The API key and the entries must not reach another server without the user wanting it, for example after a typing error in the address.
