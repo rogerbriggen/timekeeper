@@ -102,6 +102,34 @@ public sealed class SeveralTabsTests : AppContextBase
         });
     }
 
+    [Theory]
+    [InlineData("https://sync.example", true)]
+    [InlineData(null, false)]
+    public async Task A_key_which_is_being_typed_is_discarded_if_the_server_changes(string? server, bool discarded)
+    {
+        var page = OpenSettings();
+        var before = KeyInputHandler(page);
+
+        SaveInAnotherTab(s => s with { Work = s.Work with { WorkdayMinutes = 504 }, Sync = s.Sync with { ServerUrl = server } });
+        await Get<SettingsService>().ReloadAsync();
+
+        page.WaitForAssertion(() => Assert.Equal("8:24", page.Find("input[name=workday]").GetAttribute("value")));
+        Assert.Equal(discarded, KeyInputHandler(page) != before);
+        Assert.Equal(discarded ? 1 : 0, page.FindAll(".server-changed-elsewhere").Count);
+    }
+
+    [Fact]
+    public async Task An_own_change_of_the_server_keeps_the_input_of_the_key()
+    {
+        var page = OpenSettings();
+        var before = KeyInputHandler(page);
+
+        await page.Find("input[name=server]").ChangeAsync(new() { Value = "https://sync.example" });
+
+        Assert.Equal(before, KeyInputHandler(page));
+        Assert.Empty(page.FindAll(".server-changed-elsewhere"));
+    }
+
     [Fact]
     public async Task An_invalid_input_stays_when_something_else_changes()
     {
@@ -182,6 +210,10 @@ public sealed class SeveralTabsTests : AppContextBase
         page.WaitForElement("input[name=workday]");
         return page;
     }
+
+    /// <summary>Text which was not submitted exists only in the browser. It is lost exactly when the element is a new one with a new handler.</summary>
+    private static string? KeyInputHandler(IRenderedComponent<SettingsPage> page) =>
+        page.Find("input[name=api-key]").GetAttribute("blazor:onchange");
 
     private void SaveInAnotherTab(Func<AppSettings, AppSettings> change) => Store.Settings = change(Store.Settings);
 

@@ -370,6 +370,12 @@
         if ((_server ?? "") == (shown.Sync.ServerUrl ?? ""))
         {
             _server = _settings.Sync.ServerUrl;
+            if (!IsSameServer(shown.Sync.ServerUrl, _server))
+            {
+                // A key which the user is just typing is meant for the previous server. Only new elements discard it.
+                _changedElsewhere = true;
+                _inputVersion++;
+            }
         }
 
         StateHasChanged();
