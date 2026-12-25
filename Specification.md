@@ -58,3 +58,12 @@ It must be possible to export a period, for example a whole month, as PDF.
 - The PDF is an A4 report with one row per day: date, times, note, worked time, target and difference, followed by the total. A normal month fits on one page.
 - It is available on the export page for any range, and in the month view with one button for the month shown.
 - Inactive timestamps are not listed, but their number is mentioned.
+
+## Extension: sign-in with Microsoft Entra ID (2026-12-25)
+
+It must be possible to sign in with Microsoft Entra ID. This is only an option; the API key keeps working, also without any Entra configuration.
+
+- Only one user records time. Exactly one configured account may sign in, and it gets the same data as the API key.
+- The app offers the sign-in only if the server has it configured. iPhone Shortcuts continue to use the API key.
+- If the sign-in expires, the app keeps working offline and asks for a new sign-in.
+- A short document describes how to run the app securely in Azure, taking the costs into account: [docs/Azure.md](docs/Azure.md).

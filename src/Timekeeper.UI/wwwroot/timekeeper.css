@@ -310,6 +310,7 @@ li code { display: block; }
 @media (min-width: 48rem) { .toast-area { bottom: 1rem; } }
 
 .banner { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 1rem; margin-bottom: 0.75rem; border-radius: var(--radius); background: var(--accent-soft); }
+.banner .button { flex: none; }
 
 .visually-hidden {
     position: absolute;

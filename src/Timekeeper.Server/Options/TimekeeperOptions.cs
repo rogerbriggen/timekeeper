@@ -15,4 +15,6 @@ public sealed class TimekeeperOptions
     public string DatabasePath { get; set; } = "data/timekeeper.db";
 
     public string[] AllowedOrigins { get; set; } = [];
+
+    public EntraOptions Entra { get; set; } = new();
 }

@@ -141,18 +141,45 @@ internal sealed class FakeBackend : HttpMessageHandler
 {
     private readonly Guid _dataset = Guid.NewGuid();
 
+    /// <summary>Number of sync requests.</summary>
     public int Requests { get; private set; }
+
+    public bool LastRequestHadKey { get; private set; }
 
     public bool Unreachable { get; set; }
 
     public List<TimeEntry> Changes { get; } = [];
 
+    public SessionInfo Session { get; set; } = new(false, false, null);
+
+    /// <summary>Rejects the sync if nobody is signed in, like a backend without an API key.</summary>
+    public bool RequiresSession { get; set; }
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Requests++;
         if (Unreachable)
         {
+            Requests++;
             throw new HttpRequestException("unreachable");
+        }
+
+        switch (request.RequestUri!.AbsolutePath)
+        {
+            case ApiRoutes.Session:
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(Session, CoreJsonContext.Default.SessionInfo),
+                });
+            case ApiRoutes.SignOut:
+                Session = Session with { IsSignedIn = false, Name = null };
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+        }
+
+        Requests++;
+        LastRequestHadKey = request.Headers.Contains(ApiRoutes.ApiKeyHeader);
+        if (RequiresSession && !Session.IsSignedIn)
+        {
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized));
         }
 
         var response = new SyncResponse(_dataset, false, Changes.Count, false, [.. Changes]);

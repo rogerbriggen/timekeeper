@@ -10,3 +10,5 @@
 .claude
 tests
 docs
+azure.env
+timekeeper.tar
