@@ -59,6 +59,15 @@ It must be possible to export a period, for example a whole month, as PDF.
 - It is available on the export page for any range, and in the month view with one button for the month shown.
 - Inactive timestamps are not listed, but their number is mentioned.
 
+## Decision: limit for links (2026-12-25)
+
+A link adds a timestamp as soon as it is opened, and the app cannot tell a foreign link from one of the user.
+
+- Links keep adding timestamps without a click, but at most two within any 15 minutes on a device. All tabs count together, and inactive timestamps count as well. Undoing does not give one back.
+- After that the app adds nothing by itself. It shows the date, the time and the note, and adds the timestamp if the user confirms it. A confirmed timestamp does not count.
+- If the app cannot count, it asks as well.
+- The limit applies neither to the button in the app nor to the backend call, which needs a key.
+
 ## Extension: sign-in with Microsoft Entra ID (2026-12-25)
 
 It must be possible to sign in with Microsoft Entra ID. This is only an option; the API key keeps working, also without any Entra configuration.

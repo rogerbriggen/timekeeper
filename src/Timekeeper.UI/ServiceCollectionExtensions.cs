@@ -10,7 +10,7 @@ namespace Timekeeper.UI;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// The host additionally registers <c>IEntryStore</c>, <c>ISettingsStore</c>, <c>IPlatform</c> and <c>HttpClient</c>.
+    /// The host additionally registers <c>IEntryStore</c>, <c>ISettingsStore</c>, <c>ILinkStore</c>, <c>IPlatform</c> and <c>HttpClient</c>.
     /// </summary>
     public static IServiceCollection AddTimekeeperUi(this IServiceCollection services)
     {
@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<SyncService>();
         services.TryAddScoped<AccountService>();
         services.TryAddScoped<EntryService>();
+        services.TryAddScoped<LinkLimiter>();
         services.TryAddScoped<ExportService>();
         services.TryAddScoped<ToastService>();
         return services;

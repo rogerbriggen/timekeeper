@@ -156,6 +156,10 @@ removes the API key. Set up the access to the new server, then turn sync on agai
 
 The app opens the day afterwards and offers to undo. Reloading or going back does not add a second timestamp.
 
+A link adds the timestamp without asking, but on each device only two within 15 minutes. After that the app shows the timestamp of
+the link and adds it only if you confirm it. This limits what a foreign link can do. The button in the app and iPhone Shortcuts which
+call the server are not limited.
+
 ### iPhone Shortcuts
 
 On iOS a link opens Safari, whose storage is separate from the installed app. A shortcut should therefore call the

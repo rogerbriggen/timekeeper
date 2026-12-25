@@ -158,3 +158,15 @@ export const resetSync = state => transaction(['entries', 'meta'], 'readwrite', 
         }
     });
 });
+
+// Counts a timestamp which a link adds at "now", unless there are already "max" within the window. All times are milliseconds.
+export const countLink = (now, window, max) => transaction('meta', 'readwrite', (tx, result) => {
+    const meta = tx.objectStore('meta');
+    read(meta.get('links'), stored => {
+        // A time after "now" is from before the clock was set back. Stored as now, it still ends after one window.
+        const recent = (stored ?? []).map(time => Math.min(time, now)).filter(time => time > now - window);
+        const isAllowed = recent.length < max;
+        meta.put(isAllowed ? [...recent, now] : recent, 'links');
+        result(isAllowed);
+    });
+});

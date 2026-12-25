@@ -16,6 +16,8 @@ public abstract class AppContextBase : BunitContext
 
     private protected FakeStore Store { get; } = new();
 
+    private protected FakeLinkStore Links { get; } = new();
+
     private protected FakePlatform Platform { get; } = new();
 
     private protected FakeBackend Backend { get; } = new();
@@ -31,6 +33,7 @@ public abstract class AppContextBase : BunitContext
         Services.AddSingleton<TimeProvider>(Time);
         Services.AddSingleton<IEntryStore>(Store);
         Services.AddSingleton<ISettingsStore>(Store);
+        Services.AddSingleton<ILinkStore>(Links);
         Services.AddSingleton<IPlatform>(Platform);
         Services.AddSingleton(new HttpClient(Backend) { BaseAddress = new Uri("https://time.example/") });
         Services.AddTimekeeperUi();

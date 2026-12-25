@@ -194,5 +194,9 @@ The flow of a complete run is in the [run-time view](RuntimeView.md#sync-with-se
 
 - `/add` adds the current time, `/add?date=2026-12-24&time=08:15&note=Text` a specific one. The page then replaces itself in the browser
   history, so that a reload does not add another timestamp, and offers to undo.
-- `POST /api/v1/stamps` does the same directly in the backend, for iPhone Shortcuts.
+- Links add at most two timestamps within 15 minutes without asking (`LinkLimiter`), because a foreign link looks like one of the user.
+  The window slides, and each device has its own. What counts is the time at which the link was opened, not the time in the link.
+  After that, or if the counter cannot be read or saved, the user has to confirm the timestamp; a confirmed one does not count.
+- If the clock of the device was set back, stored times in the future are treated as now, so they expire after 15 minutes at the latest.
+- `POST /api/v1/stamps` adds a timestamp directly in the backend, for iPhone Shortcuts. It needs a key and has no such limit.
 - Both accept `inactive`, for automations whose time is only approximate.

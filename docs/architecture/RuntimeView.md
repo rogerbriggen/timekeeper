@@ -239,6 +239,7 @@ are not taken over. After a change of the server address the user has to turn on
 sequenceDiagram
     participant X as Shortcut, bookmark
     participant A as AddPage
+    participant L as LinkLimiter
     participant E as EntryService
     participant D as DayPage
 
@@ -247,6 +248,11 @@ sequenceDiagram
     alt invalid
         A-->>X: error message, nothing is added
     else valid
+        A->>L: count it, unless there are already two within 15 minutes
+        opt limit reached, or counting failed
+            A-->>X: show date, time and note, nothing is added
+            X->>A: confirm
+        end
         A->>E: add the timestamp
         A->>D: go to the day, replaces the entry in the history
         D-->>X: day with the new timestamp and undo
@@ -254,6 +260,9 @@ sequenceDiagram
 ```
 
 Because the history entry is replaced, reloading or going back does not add another timestamp.
+
+The question replaces the history entry too, by the same link with the date and time shown and `confirm=true`. If this page is loaded
+again later, for example with the tabs of the last session, it asks for the same timestamp again and never adds one by itself.
 
 ### Timestamp from an iPhone Shortcut
 

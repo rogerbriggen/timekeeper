@@ -16,7 +16,9 @@ public static class Format
         TimeOnly.TryParseExact(text, ["HH:mm", "H:mm", "HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
 
     public static string Time(TimeEntry entry) =>
-        entry.Timestamp is { } t ? TimeOnly.FromDateTime(t.DateTime).ToString("t", CultureInfo.CurrentCulture) : "";
+        entry.Timestamp is { } t ? Time(TimeOnly.FromDateTime(t.DateTime)) : "";
+
+    public static string Time(TimeOnly time) => time.ToString("t", CultureInfo.CurrentCulture);
 
     public static string LongDate(DateOnly date) => date.ToString("D", CultureInfo.CurrentCulture);
 
