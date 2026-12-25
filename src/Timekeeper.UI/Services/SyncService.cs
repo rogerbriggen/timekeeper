@@ -38,6 +38,9 @@ public sealed class SyncService : IDisposable
     /// <summary>True if the last attempt failed for a local reason, for example the storage.</summary>
     public bool HasFailed { get; private set; }
 
+    /// <summary>True if the session of the account has ended.</summary>
+    public bool NeedsSignIn { get; private set; }
+
     public DateTimeOffset? LastSuccess { get; private set; }
 
     public event Action? StateChanged;
@@ -130,6 +133,7 @@ public sealed class SyncService : IDisposable
             {
                 LastResult = new SyncResult(SyncStatus.NotConfigured, 0, 0);
                 HasFailed = false;
+                NeedsSignIn = false;
                 Raise(StateChanged);
                 return;
             }
@@ -141,6 +145,13 @@ public sealed class SyncService : IDisposable
             received = result.Received;
             LastResult = result;
             HasFailed = false;
+
+            // Being offline says nothing about the session.
+            if (!settings.UseAccount || result.Status is SyncStatus.Success or SyncStatus.Unauthorized)
+            {
+                NeedsSignIn = settings.UseAccount && result.Status == SyncStatus.Unauthorized;
+            }
+
             if (result.Status == SyncStatus.Success)
             {
                 LastSuccess = _time.GetUtcNow();

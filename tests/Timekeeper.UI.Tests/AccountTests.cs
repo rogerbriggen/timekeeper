@@ -1,0 +1,155 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Timekeeper.Core.Model;
+using Timekeeper.Core.Sync;
+using Timekeeper.UI.Pages;
+using Timekeeper.UI.Services;
+
+namespace Timekeeper.UI.Tests;
+
+public sealed class AccountTests : AppContextBase
+{
+    private static readonly SessionInfo SignedIn = new(true, true, "Test User");
+
+    private IRenderedComponent<SettingsPage> Open(string? result = null)
+    {
+        Get<NavigationManager>().NavigateTo(result is null ? "settings" : $"settings?signin={result}");
+        var page = Render<SettingsPage>();
+        page.WaitForElement("input[name=workday]");
+        return page;
+    }
+
+    private void UseAccount() =>
+        Store.Settings = Store.Settings with { Sync = new SyncSettings { Enabled = true, UseAccount = true, ApiKey = "test-key" } };
+
+    [Fact]
+    public void Without_support_by_the_server_only_the_key_is_offered()
+    {
+        var page = Open();
+
+        Assert.NotEmpty(page.FindAll("input[name=api-key]"));
+        Assert.Empty(page.FindAll(".sign-in, .sign-out, .account"));
+    }
+
+    [Fact]
+    public void The_sign_in_leaves_the_app()
+    {
+        Backend.Session = new SessionInfo(true, false, null);
+        var page = Open();
+
+        page.WaitForElement(".sign-in").Click();
+
+        Assert.EndsWith(ApiRoutes.SignIn, Get<NavigationManager>().Uri);
+        Assert.False(Store.Settings.Sync.UseAccount);
+    }
+
+    [Fact]
+    public async Task After_the_sign_in_the_session_is_used_instead_of_the_key()
+    {
+        Store.Settings = Store.Settings with { Sync = new SyncSettings { ApiKey = "test-key" } };
+        Backend.Session = SignedIn;
+        Backend.RequiresSession = true;
+
+        var page = Open("ok");
+
+        page.WaitForAssertion(() => Assert.Contains("Test User", page.Find(".account").TextContent));
+        Assert.True(Store.Settings.Sync is { Enabled: true, UseAccount: true });
+        Assert.Empty(page.FindAll("input[name=api-key], .sign-in"));
+        Assert.EndsWith("/settings", Get<NavigationManager>().Uri);
+
+        await WaitForSync(() => Time.Advance(SyncService.Debounce));
+        Assert.Equal(SyncStatus.Success, Get<SyncService>().LastResult!.Status);
+        Assert.False(Backend.LastRequestHadKey);
+    }
+
+    [Theory]
+    [InlineData("failed", true)]
+    [InlineData("ok", false)]
+    public void A_failed_sign_in_changes_nothing(string result, bool signedIn)
+    {
+        EnableSync();
+        Backend.Session = new SessionInfo(true, signedIn, null);
+
+        var page = Open(result);
+
+        page.WaitForElement("[role=alert]");
+        Assert.False(Store.Settings.Sync.UseAccount);
+        Assert.Equal("test-key", Store.Settings.Sync.ApiKey);
+    }
+
+    [Fact]
+    public void Signing_out_returns_to_the_key()
+    {
+        UseAccount();
+        Backend.Session = SignedIn;
+        var page = Open();
+
+        page.WaitForElement(".sign-out").Click();
+
+        page.WaitForElement("input[name=api-key]");
+        page.WaitForElement(".sign-in");
+        Assert.False(Store.Settings.Sync.UseAccount);
+        Assert.False(Backend.Session.IsSignedIn);
+    }
+
+    [Fact]
+    public void Offline_the_sign_out_fails_visibly()
+    {
+        UseAccount();
+        Backend.Unreachable = true;
+        var page = Open();
+
+        page.Find(".sign-out").Click();
+
+        page.WaitForElement("[role=alert]");
+        Assert.True(Store.Settings.Sync.UseAccount);
+    }
+
+    [Fact]
+    public void Another_server_needs_a_key()
+    {
+        UseAccount();
+        Backend.Session = SignedIn;
+        var page = Open();
+
+        page.Find("input[name=server]").Change("https://sync.example");
+
+        Assert.False(Store.Settings.Sync.UseAccount);
+        Assert.NotEmpty(page.FindAll("input[name=api-key]"));
+        Assert.Empty(page.FindAll(".sign-in"));
+    }
+
+    [Fact]
+    public async Task An_expired_session_is_reported_until_the_next_sign_in()
+    {
+        UseAccount();
+        Backend.RequiresSession = true;
+        var sync = Get<SyncService>();
+
+        await sync.SyncNowAsync();
+        Assert.True(sync.NeedsSignIn);
+
+        // Being offline does not renew it.
+        Backend.Unreachable = true;
+        await sync.SyncNowAsync();
+        Assert.True(sync.NeedsSignIn);
+
+        Backend.Unreachable = false;
+        Backend.Session = SignedIn;
+        await sync.SyncNowAsync();
+        Assert.False(sync.NeedsSignIn);
+    }
+
+    [Fact]
+    public async Task A_wrong_key_does_not_ask_for_a_sign_in()
+    {
+        EnableSync();
+        Backend.RequiresSession = true;
+
+        await Get<SyncService>().SyncNowAsync();
+
+        Assert.True(Backend.LastRequestHadKey);
+        Assert.Equal(SyncStatus.Unauthorized, Get<SyncService>().LastResult!.Status);
+        Assert.False(Get<SyncService>().NeedsSignIn);
+    }
+}

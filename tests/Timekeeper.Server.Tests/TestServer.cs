@@ -39,7 +39,8 @@ internal sealed class TestServer(
     string apiKey = TestServer.Key,
     string userId = "default",
     string timeZone = "Europe/Zurich",
-    string? allowedOrigin = null) : WebApplicationFactory<Program>
+    string? allowedOrigin = null,
+    FakeEntra? entra = null) : WebApplicationFactory<Program>
 {
     public const string Key = "test-api-key-0123456789";
 
@@ -67,7 +68,16 @@ internal sealed class TestServer(
             builder.UseSetting("Timekeeper:AllowedOrigins:0", allowedOrigin);
         }
 
-        builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(Clock));
+        foreach (var (name, value) in entra?.Settings ?? [])
+        {
+            builder.UseSetting(name, value);
+        }
+
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(Clock);
+            entra?.Configure(services);
+        });
     }
 }
 

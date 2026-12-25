@@ -1,0 +1,24 @@
+# Adds HTTPS with an automatic certificate:
+#   docker compose -f compose.yaml -f compose.https.yaml up -d
+services:
+  timekeeper:
+    image: timekeeper
+    # Reachable only through Caddy.
+    ports: !reset []
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${TIMEKEEPER_HOST:?Set TIMEKEEPER_HOST to the public host name} --to timekeeper:8080
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - timekeeper
+
+volumes:
+  caddy-data:

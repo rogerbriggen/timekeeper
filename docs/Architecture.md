@@ -42,8 +42,13 @@ A MAUI Blazor Hybrid app can reuse `Core` and `UI`. It has to implement the host
 ### Authentication
 
 - The API only depends on the claim `NameIdentifier` of the authenticated user, read through `ICurrentUser`. All rows carry that user id.
-- Today one authentication scheme exists: `ApiKey` (header `X-Api-Key`), which maps the configured key to the configured user id.
-- For Entra: add `AddJwtBearer` next to it, add the scheme to the authorization policy `TimekeeperApi`, and map the object id claim to `NameIdentifier`. In the app, add another implementation of `ISyncAuthenticator`, which adds the credentials to each request. Endpoints, database and sync protocol stay the same.
+- `ApiKey` (header `X-Api-Key`) maps the configured key to the configured user id. It always exists.
+- `Session` exists only if Entra is configured. The server itself signs the user in (`GET /api/auth/signin`, OpenID Connect, ID token by form post) and issues an `HttpOnly`, `SameSite=Strict` cookie for 90 days. The one allowed account is mapped to the same configured user id, so both ways lead to the same data.
+- The app never sees a token. That is safer than tokens in the browser, and their refresh would require a new sign-in every day. No client secret is needed, because the server calls no other API.
+- The policy `TimekeeperApi` (sync) accepts both schemes, `TimekeeperApiKey` (stamps) only the key: that endpoint accepts requests without a JSON body, which a foreign page could send together with a cookie.
+- The keys which protect the cookies are stored next to the database, so that sessions survive a new container.
+- The app asks `GET /api/v1/session` what is available. `SyncSettings.UseAccount` selects the session instead of the key, `SyncAuthenticator` applies it.
+- The cookie works only for the app which the server itself provides. An app on another origin uses the key. For a MAUI app add `AddJwtBearer` as another scheme of `TimekeeperApi` and another `ISyncAuthenticator`.
 
 ### Links and shortcuts
 

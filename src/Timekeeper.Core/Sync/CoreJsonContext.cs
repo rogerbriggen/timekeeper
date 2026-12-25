@@ -11,6 +11,7 @@ namespace Timekeeper.Core.Sync;
 [JsonSerializable(typeof(SyncRequest))]
 [JsonSerializable(typeof(SyncResponse))]
 [JsonSerializable(typeof(StampRequest))]
+[JsonSerializable(typeof(SessionInfo))]
 [JsonSerializable(typeof(TimeEntry))]
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(SyncState))]

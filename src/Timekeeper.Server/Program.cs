@@ -12,7 +12,7 @@ using Timekeeper.Server.Sync;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddTimekeeperOptions();
-builder.Services.AddTimekeeperAuth();
+builder.Services.AddTimekeeperAuth(builder.Configuration);
 builder.Services.AddTimekeeperDatabase();
 builder.Services.AddTimekeeperCors();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -29,9 +29,10 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
-if (string.IsNullOrWhiteSpace(app.Services.GetRequiredService<IOptions<TimekeeperOptions>>().Value.ApiKey))
+var settings = app.Services.GetRequiredService<IOptions<TimekeeperOptions>>().Value;
+if (string.IsNullOrWhiteSpace(settings.ApiKey) && !settings.Entra.IsEnabled)
 {
-    app.Logger.LogWarning("Timekeeper:ApiKey is not set. The app is served, but every API call is rejected.");
+    app.Logger.LogWarning("Neither Timekeeper:ApiKey nor Timekeeper:Entra is set. The app is served, but every API call is rejected.");
 }
 
 await app.MigrateDatabaseAsync();
@@ -48,9 +49,10 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 
-var api = app.MapGroup("").RequireAuthorization(AuthSetup.ApiPolicy).RequireCors(CorsSetup.Policy);
-api.MapSync();
-api.MapStamps();
+var api = app.MapGroup("").RequireCors(CorsSetup.Policy);
+api.MapGroup("").RequireAuthorization(AuthSetup.ApiPolicy).MapSync();
+api.MapGroup("").RequireAuthorization(AuthSetup.ApiKeyPolicy).MapStamps();
+app.MapSession();
 
 // Without this, unknown API paths would be answered by the fallback to index.html.
 app.Map("/api/{**path}", () => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound));

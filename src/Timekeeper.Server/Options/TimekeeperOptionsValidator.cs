@@ -35,6 +35,23 @@ public sealed class TimekeeperOptionsValidator : IValidateOptions<TimekeeperOpti
             errors.Add("Timekeeper:DatabasePath must not be empty.");
         }
 
+        if (options.Entra.IsEnabled)
+        {
+            // Half a configuration must not look like a working one, and "common" would admit every tenant.
+            foreach (var (setting, value) in new[]
+            {
+                (nameof(EntraOptions.TenantId), options.Entra.TenantId),
+                (nameof(EntraOptions.ClientId), options.Entra.ClientId),
+                (nameof(EntraOptions.UserObjectId), options.Entra.UserObjectId),
+            })
+            {
+                if (!Guid.TryParseExact(value?.Trim(), "D", out _))
+                {
+                    errors.Add($"{EntraOptions.Section}:{setting} must be a GUID. Leave all Entra settings empty to turn it off.");
+                }
+            }
+        }
+
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
 }
