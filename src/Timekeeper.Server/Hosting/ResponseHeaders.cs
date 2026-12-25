@@ -2,6 +2,9 @@ using Microsoft.Net.Http.Headers;
 
 namespace Timekeeper.Server.Hosting;
 
+/// <summary>
+/// Installed apps keep index.html with its headers. After a change here, raise headersRevision in service-worker.published.js.
+/// </summary>
 public static class ResponseHeaders
 {
     // The app uses none of these. The clipboard and the share sheet are needed and therefore not listed.

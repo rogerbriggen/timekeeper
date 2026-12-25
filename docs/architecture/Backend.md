@@ -69,8 +69,10 @@ The policy forbids everything (`default-src 'none'`) and then allows only what t
 - **Forms** are not sent anywhere. The app handles them itself, and the Entra sign-in is a redirect.
 
 Behind a reverse proxy, `ASPNETCORE_FORWARDEDHEADERS_ENABLED` has to be on. Otherwise the server does not know that the browser uses
-HTTPS and omits `Strict-Transport-Security`. The service worker stores `index.html` together with its headers, so an installed app gets a
-changed policy only with its next update.
+HTTPS and omits `Strict-Transport-Security`.
+
+The service worker stores `index.html` together with its headers. After a change of the headers, raise `headersRevision` in
+`service-worker.published.js`; otherwise an installed app could keep the old ones, because the files themselves are the same.
 
 ## Endpoints
 

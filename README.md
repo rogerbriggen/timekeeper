@@ -133,7 +133,7 @@ The security headers come from the Timekeeper server, so another web server has 
 - **iPhone / iPad:** open the address in Safari, then *Share* → *Add to Home Screen*.
 - **Windows:** open the address in Edge or Chrome and choose *Install* in the address bar.
 
-Then turn on sync under *Settings* and enter the API key, or sign in with Microsoft if the server offers it. Leave the server address empty if the server also provides the app.
+Then turn on sync under *Settings* and enter the API key, or sign in with Microsoft if the server offers it. Leave the server address empty if the server also provides the app. Another server needs HTTPS; HTTP works only with `localhost` and `127.0.0.1`.
 
 ## Links and shortcuts
 

@@ -20,7 +20,11 @@ self.addEventListener('message', event => {
 });
 
 const cacheNamePrefix = 'offline-cache-';
-const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
+
+// index.html is stored with its response headers, for example the Content-Security-Policy. The version of the manifest
+// covers only the content of the files. Raise this number when the headers change, so that installed apps get them.
+const headersRevision = 1;
+const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}-${headersRevision}`;
 const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.webmanifest$/, /\.svg$/ ];
 const offlineAssetsExclude = [ /^service-worker\.js$/ ];
 
