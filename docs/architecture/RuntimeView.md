@@ -127,7 +127,7 @@ flowchart LR
 ```
 
 - The server must allow the origin of the app in `Timekeeper:AllowedOrigins`.
-- Only the API key works. The cookie of the Entra sign-in is valid only for the app which the server itself provides.
+- The sync works only with the API key. The cookie of the Entra sign-in is valid only for the app which the server itself provides.
 
 ## Scenarios
 
@@ -264,7 +264,7 @@ sequenceDiagram
     participant DB as Database
     participant App as App
 
-    X->>API: POST /api/v1/stamps<br/>with X-Api-Key
+    X->>API: POST /api/v1/stamps<br/>with the stamp key in X-Api-Key
     API->>API: StampService creates the entry,<br/>without a time: now in the<br/>configured time zone
     API->>DB: new entry with the next revision
     API-->>X: 201 with the entry
@@ -273,7 +273,8 @@ sequenceDiagram
     API-->>App: the new entry
 ```
 
-Each call creates a new entry, also if it is repeated.
+Each call creates a new entry, also if it is repeated. The shortcut should have the stamp key (`Timekeeper:StampApiKey`), which cannot
+read or change anything; the API key works as well.
 
 ### Sign-in with Entra ID
 

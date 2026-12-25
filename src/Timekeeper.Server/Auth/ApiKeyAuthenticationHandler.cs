@@ -9,14 +9,27 @@ using Timekeeper.Server.Options;
 
 namespace Timekeeper.Server.Auth;
 
+public sealed class ApiKeyAuthenticationOptions : AuthenticationSchemeOptions
+{
+    /// <summary>Selects the configured key of the scheme. Without one the scheme accepts nothing.</summary>
+    public Func<TimekeeperOptions, string?> Key { get; set; } = _ => null;
+}
+
+/// <summary>
+/// Each key has its own scheme, so that a policy accepts only the keys which it names. All keys belong to the same user.
+/// </summary>
 public sealed class ApiKeyAuthenticationHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> schemeOptions,
+    IOptionsMonitor<ApiKeyAuthenticationOptions> schemeOptions,
     ILoggerFactory logger,
     UrlEncoder encoder,
     IOptions<TimekeeperOptions> options)
-    : AuthenticationHandler<AuthenticationSchemeOptions>(schemeOptions, logger, encoder)
+    : AuthenticationHandler<ApiKeyAuthenticationOptions>(schemeOptions, logger, encoder)
 {
+    /// <summary>The key for everything, <see cref="TimekeeperOptions.ApiKey"/>.</summary>
     public const string SchemeName = "ApiKey";
+
+    /// <summary>The key which can only add timestamps, <see cref="TimekeeperOptions.StampApiKey"/>.</summary>
+    public const string StampSchemeName = "StampApiKey";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -25,19 +38,29 @@ public sealed class ApiKeyAuthenticationHandler(
             return Task.FromResult(AuthenticateResult.NoResult());
         }
 
-        var expected = options.Value.ApiKey?.Trim();
-        if (string.IsNullOrEmpty(expected) || values.Count != 1 || !Matches(values[0] ?? "", expected))
+        var settings = options.Value;
+        var sent = values.Count == 1 ? values[0] ?? "" : "";
+        if (!Matches(sent, Options.Key(settings)))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Invalid API key."));
+            // A policy can try several schemes, and each failure is logged. A key which belongs to another scheme is therefore
+            // not a failure, otherwise every valid request would look like an attempt with a wrong key.
+            var isKnown = Matches(sent, settings.ApiKey) || Matches(sent, settings.StampApiKey);
+            return Task.FromResult(isKnown ? AuthenticateResult.NoResult() : AuthenticateResult.Fail("Invalid API key."));
         }
 
-        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, options.Value.UserId)], SchemeName);
-        var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, settings.UserId)], Scheme.Name);
+        var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name);
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }
 
-    // Hashing first gives both sides the same length, so the comparison time reveals nothing.
-    private static bool Matches(string actual, string expected) => CryptographicOperations.FixedTimeEquals(
-        SHA256.HashData(Encoding.UTF8.GetBytes(actual)),
-        SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
+    /// <summary>False without a configured key, whatever was sent.</summary>
+    private static bool Matches(string sent, string? configured)
+    {
+        var expected = configured?.Trim();
+
+        // Hashing first gives both sides the same length, so the comparison time reveals nothing.
+        return !string.IsNullOrEmpty(expected) && CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(sent)),
+            SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
+    }
 }

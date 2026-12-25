@@ -32,7 +32,7 @@ var app = builder.Build();
 var settings = app.Services.GetRequiredService<IOptions<TimekeeperOptions>>().Value;
 if (string.IsNullOrWhiteSpace(settings.ApiKey) && !settings.Entra.IsEnabled)
 {
-    app.Logger.LogWarning("Neither Timekeeper:ApiKey nor Timekeeper:Entra is set. The app is served, but every API call is rejected.");
+    app.Logger.LogWarning("Neither Timekeeper:ApiKey nor Timekeeper:Entra is set. The app is served, but it cannot sync.");
 }
 
 await app.MigrateDatabaseAsync();
