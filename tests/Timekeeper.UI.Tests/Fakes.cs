@@ -170,10 +170,20 @@ internal sealed class FakeSyncLock : ISyncLock
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
 
+    private readonly TaskCompletionSource _blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public bool IsHeld => _gate.CurrentCount == 0;
+
+    /// <summary>Completes when somebody has to wait for the lock.</summary>
+    public Task Blocked => _blocked.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
     public async Task<IAsyncDisposable> AcquireAsync(CancellationToken ct = default)
     {
+        if (IsHeld)
+        {
+            _blocked.TrySetResult();
+        }
+
         await _gate.WaitAsync(ct);
         return new Held(_gate);
     }

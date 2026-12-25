@@ -32,21 +32,16 @@ public sealed class LateResponseTests
         var old = At(Today, 8);
         var newer = old with { Note = "newer", ModifiedAt = old.ModifiedAt.AddMinutes(1) };
         await OtherTabStores(5);
-        var client = Client(async (_, number) =>
+        var client = Client(async (_, _) =>
         {
-            if (number > 1)
-            {
-                return Ok(7);
-            }
-
             await OtherTabStores(7, newer);
             return Ok(6, old);
         });
 
         var result = await client.SyncAsync(Settings);
 
-        Assert.Equal(new SyncResult(SyncStatus.Success, 0, 0), result);
-        Assert.Equal([5, 7], _requests.Select(r => r.Cursor));
+        Assert.Equal(new SyncResult(SyncStatus.Busy, 0, 0), result);
+        Assert.Single(_requests);
         Assert.Equal(new StoredEntry(newer, false), Assert.Single(_store.All));
         Assert.Equal(new SyncState(Dataset, 7), await _store.GetSyncStateAsync());
     }
@@ -54,8 +49,7 @@ public sealed class LateResponseTests
     [Fact]
     public async Task A_change_stays_dirty_until_its_response_is_accepted()
     {
-        var entry = At(Today, 8);
-        await _store.PutLocalAsync(entry);
+        await _store.PutLocalAsync(At(Today, 8));
         var client = Client(async (_, number) =>
         {
             if (number == 1)
@@ -66,54 +60,47 @@ public sealed class LateResponseTests
             return Ok(4);
         });
 
-        var result = await client.SyncAsync(Settings);
+        Assert.Equal(new SyncResult(SyncStatus.Busy, 0, 0), await client.SyncAsync(Settings));
+        Assert.True(Assert.Single(_store.All).IsDirty);
 
-        Assert.Equal(new SyncResult(SyncStatus.Success, 1, 0), result);
-        Assert.All(_requests, r => Assert.Equal(entry.Id, Assert.Single(r.Changes).Id));
-        Assert.Equal(2, _requests.Count);
+        Assert.Equal(new SyncResult(SyncStatus.Success, 1, 0), await client.SyncAsync(Settings));
         Assert.False(Assert.Single(_store.All).IsDirty);
     }
 
     [Fact]
     public async Task A_late_reset_does_not_repeat_that_of_the_other_tab()
     {
-        var entry = At(Today, 8);
-        await _store.ApplySyncAsync([], [entry], null, new SyncState(Guid.NewGuid(), 42));
-        var client = Client(async (_, number) =>
+        await _store.ApplySyncAsync([], [At(Today, 8)], null, new SyncState(Guid.NewGuid(), 42));
+        var client = Client(async (_, _) =>
         {
-            if (number > 1)
-            {
-                return Ok(9);
-            }
-
             await OtherTabStores(9);
             return new SyncResponse(Dataset, true, 0, false, []);
         });
 
         var result = await client.SyncAsync(Settings);
 
-        Assert.Equal(new SyncResult(SyncStatus.Success, 0, 0), result);
-        Assert.Equal(9, _requests[1].Cursor);
+        Assert.Equal(new SyncResult(SyncStatus.Busy, 0, 0), result);
         Assert.False(Assert.Single(_store.All).IsDirty);
+        Assert.Equal(new SyncState(Dataset, 9), await _store.GetSyncStateAsync());
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_run_which_never_gets_its_turn_ends(bool reset)
+    [Fact]
+    public async Task A_run_does_not_continue_with_the_data_set_of_another_server()
     {
-        await _store.PutLocalAsync(At(Today, 8));
-        var client = Client(async (_, number) =>
+        await OtherTabStores(5);
+        var otherServer = new SyncState(Guid.CreateVersion7(), 0);
+        _store.AfterApply = () =>
         {
-            await OtherTabStores(number);
-            return new SyncResponse(Dataset, reset, number, false, []);
-        });
+            _store.AfterApply = null;
+            _ = _store.ResetSyncAsync(new SyncState(Dataset, 6), otherServer);
+        };
+        var client = Client((_, _) => Task.FromResult(new SyncResponse(Dataset, false, 6, true, [At(Today, 8)])));
 
         var result = await client.SyncAsync(Settings);
 
-        Assert.Equal(new SyncResult(SyncStatus.Busy, 0, 0), result);
-        Assert.Equal(4, _requests.Count);
-        Assert.True(Assert.Single(_store.All).IsDirty);
+        Assert.Equal(new SyncResult(SyncStatus.Busy, 0, 1), result);
+        Assert.Single(_requests);
+        Assert.Equal(otherServer, await _store.GetSyncStateAsync());
     }
 
     [Fact]

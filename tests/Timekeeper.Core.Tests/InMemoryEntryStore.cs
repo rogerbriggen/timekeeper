@@ -10,6 +10,9 @@ internal sealed class InMemoryEntryStore : IEntryStore
 
     public IReadOnlyCollection<StoredEntry> All => _entries.Values;
 
+    /// <summary>Lets a test change the store like another tab, between two requests of a run.</summary>
+    public Action? AfterApply { get; set; }
+
     public Task<IReadOnlyList<TimeEntry>> GetRangeAsync(DateOnly from, DateOnly to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<TimeEntry>>(
             [.. _entries.Values.Select(s => s.Entry).Where(e => e.Date >= from && e.Date <= to)]);
@@ -66,6 +69,7 @@ internal sealed class InMemoryEntryStore : IEntryStore
         }
 
         _state = state;
+        AfterApply?.Invoke();
         return Task.FromResult(true);
     }
 

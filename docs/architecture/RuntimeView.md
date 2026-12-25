@@ -227,8 +227,8 @@ sequenceDiagram
     end
 ```
 
-If the sync state has changed, another tab has synced in the meantime. The store then ignores the response and the client asks again, see
-[Several tabs of a device](DomainAndSync.md#several-tabs-of-a-device).
+If the sync state has changed, another tab has synced in the meantime. The store then ignores the response, the run ends, and
+`SyncService` starts another one with the settings read again, see [Several tabs of a device](DomainAndSync.md#several-tabs-of-a-device).
 
 A reset happens if the device syncs with another server, or if the database was replaced or restored. The devices then fill the
 server again, which is why a new database can start empty. Only old entries with a [date outside the limits](DomainAndSync.md#dates-outside-the-limits)

@@ -164,8 +164,10 @@ guaranteed. A response which arrives late must therefore do no harm:
 - A response, also `ResetRequired`, is accepted only if the sync state (`DatasetId` and `Cursor`) is still the one with which the request was
   built. The store checks this in the transaction which applies the response, and otherwise changes nothing. Without this check, an older
   version could replace a newer one which is not dirty any more, and the cursor could go back.
-- `SyncClient` then asks again with the new state. After the fourth such case in one run it stops with the status `Busy`, because another tab
-  does the work. Nothing is lost: the changes stay dirty until a response to them is accepted.
+- `SyncClient` then ends the run with the status `Busy`, also if the state has changed between two requests of the run. It must not go on,
+  because the other tab may have synced with another server, whose entries would then go to the previous one.
+- `SyncService` reads the settings again and starts a new run. After the third such run in a row it stops, because another tab does the work.
+  Nothing is lost: the changes stay dirty until a response to them is accepted.
 - Within a data set the cursor never goes back, except after a reset. A response with a lower one is invalid.
 
 ### Dates outside the limits

@@ -13,7 +13,10 @@ public enum SyncStatus
     Offline,
     Unauthorized,
 
-    /// <summary>Another tab synchronizes the same store. The local changes stay dirty until the next run.</summary>
+    /// <summary>
+    /// Another tab has synced the same store during the run. The local changes stay dirty. The caller has to read the settings again
+    /// before the next run, because the other tab may use another server.
+    /// </summary>
     Busy,
     ServerError,
     InvalidResponse,
@@ -28,9 +31,6 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
 {
     // Far more than any real data set needs; only protects against a faulty backend.
     private const int MaxRequests = 10_000;
-
-    // Each time another tab has made progress, so more than a few in one run mean that it does the work anyway.
-    private const int MaxConflicts = 3;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -58,15 +58,22 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
         var pushed = 0;
         var received = 0;
         var reset = false;
-        var conflicts = 0;
         (long Cursor, List<(Guid, DateTimeOffset)> Dirty)? previous = null;
 
         SyncResult Result(SyncStatus status) => new(status, pushed, received);
 
+        var state = await store.GetSyncStateAsync(ct);
+
         for (var i = 0; i < MaxRequests; i++)
         {
             ct.ThrowIfCancellationRequested();
-            var state = await store.GetSyncStateAsync(ct);
+
+            // What is stored now can belong to another server, which these settings do not know.
+            if (i > 0 && await store.GetSyncStateAsync(ct) != state)
+            {
+                return Result(SyncStatus.Busy);
+            }
+
             var dirty = await store.GetDirtyAsync(SyncLimits.PageSize, ct);
             var cursor = state?.Cursor ?? 0;
             var keys = dirty.Select(e => (e.Id, e.ModifiedAt)).ToList();
@@ -90,15 +97,14 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
                     return Result(SyncStatus.ServerError);
                 }
 
-                if (await store.ResetSyncAsync(state, new SyncState(response.DatasetId, 0), ct))
-                {
-                    reset = true;
-                }
-                else if (++conflicts > MaxConflicts)
+                var start = new SyncState(response.DatasetId, 0);
+                if (!await store.ResetSyncAsync(state, start, ct))
                 {
                     return Result(SyncStatus.Busy);
                 }
 
+                state = start;
+                reset = true;
                 previous = null;
                 continue;
             }
@@ -110,18 +116,13 @@ public sealed class SyncClient(HttpClient http, IEntryStore store, ISyncAuthenti
                 return Result(SyncStatus.InvalidResponse);
             }
 
-            if (!await store.ApplySyncAsync(dirty, response.Changes, state, new SyncState(response.DatasetId, response.Cursor), ct))
+            var next = new SyncState(response.DatasetId, response.Cursor);
+            if (!await store.ApplySyncAsync(dirty, response.Changes, state, next, ct))
             {
-                // Another tab has synced in the meantime. The response is based on an old state, so ask again with the new one.
-                if (++conflicts > MaxConflicts)
-                {
-                    return Result(SyncStatus.Busy);
-                }
-
-                previous = null;
-                continue;
+                return Result(SyncStatus.Busy);
             }
 
+            state = next;
             pushed += dirty.Count;
             received += response.Changes.Count;
 

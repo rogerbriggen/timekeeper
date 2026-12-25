@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Timekeeper.Core.Model;
 using Timekeeper.Core.Sync;
 using Timekeeper.UI.Platform;
 
@@ -8,6 +9,9 @@ namespace Timekeeper.UI.Services;
 public sealed class SyncService : IDisposable
 {
     public static readonly TimeSpan Debounce = TimeSpan.FromSeconds(2);
+
+    // Each time another tab has made progress, so more than a few in a row mean that it does the work anyway.
+    private const int MaxAttempts = 3;
 
     private readonly SyncClient _client;
     private readonly SettingsService _settings;
@@ -135,13 +139,21 @@ public sealed class SyncService : IDisposable
         {
             await using var held = await _syncLock.AcquireAsync(_disposed.Token);
 
-            // Another tab may have changed the server or turned the sync off, also while this one was waiting. The entries,
-            // which all tabs share, must not go to the old server then.
-            var settings = (await _settings.ReloadAsync()).Sync;
-            var result = settings.Enabled
-                ? await _client.SyncAsync(settings, _disposed.Token)
-                : new SyncResult(SyncStatus.NotConfigured, 0, 0);
-            received = result.Received;
+            SyncSettings settings;
+            SyncResult result;
+            var attempt = 0;
+            do
+            {
+                // Another tab may have changed the server or turned the sync off, also while this one was waiting or syncing.
+                // The entries, which all tabs share, must not go to the old server then.
+                settings = (await _settings.ReloadAsync()).Sync;
+                result = settings.Enabled
+                    ? await _client.SyncAsync(settings, _disposed.Token)
+                    : new SyncResult(SyncStatus.NotConfigured, 0, 0);
+                received += result.Received;
+            }
+            while (result.Status == SyncStatus.Busy && ++attempt < MaxAttempts);
+
             LastResult = result;
             HasFailed = false;
 
