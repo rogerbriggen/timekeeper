@@ -33,6 +33,22 @@ updates:
         patterns:
           - "DocumentFormat.OpenXml*"
           - "PdfPig"
+      # The next four are not used yet and take effect as soon as such a package is added.
+      OpenTelemetry:
+        patterns:
+          - "OpenTelemetry"
+          - "OpenTelemetry.*"
+      Serilog:
+        patterns:
+          - "Serilog"
+          - "Serilog.*"
+      Aspire:
+        patterns:
+          - "Aspire.*"
+      Grpc:
+        patterns:
+          - "Grpc.*"
+          - "Google.Protobuf"
       # Released together with .NET and dependent on each other, so they have to be updated together.
       DotNet:
         patterns:
@@ -50,6 +66,16 @@ updates:
         patterns:
           - "Microsoft.*"
           - "Azure.*"
+
+  - package-ecosystem: "dotnet-sdk"
+    # Covers global.json.
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 5 * * *"
+      timezone: "Europe/Zurich"
+    cooldown:
+      default-days: 3
 
   - package-ecosystem: "github-actions"
     # Covers .github/workflows.

@@ -18,7 +18,7 @@ The requirements are in [Specification.md](Specification.md), the design is expl
 
 ## Quick start
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download), at least in the version given in [global.json](global.json).
 
 ```powershell
 dotnet user-secrets set Timekeeper:ApiKey "<at least 16 characters>" --project src/Timekeeper.Server
