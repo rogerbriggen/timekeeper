@@ -2,6 +2,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Timekeeper.Core.Model;
 using Timekeeper.Core.Sync;
+using Timekeeper.UI.Layout;
 using Timekeeper.UI.Pages;
 using Timekeeper.UI.Services;
 
@@ -135,6 +136,41 @@ public sealed class AccountTests : AppContextBase
 
         page.WaitForElement("[role=alert]");
         Assert.Equal(newer, Store.Settings.Sync);
+    }
+
+    [Fact]
+    public void No_sign_in_starts_after_another_tab_has_changed_the_server()
+    {
+        Backend.Session = new SessionInfo(true, false, null);
+        var page = Open();
+        var button = page.WaitForElement(".sign-in");
+        var changed = new SyncSettings { ServerUrl = "https://sync.example", ApiKey = "other-key" };
+        Store.Settings = Store.Settings with { Sync = changed };
+
+        button.Click();
+
+        page.WaitForElement(".server-changed-elsewhere");
+        Assert.Equal(changed, Store.Settings.Sync);
+        Assert.EndsWith("/settings", Get<NavigationManager>().Uri);
+        Assert.Equal(changed.ServerUrl, page.Find("input[name=server]").GetAttribute("value"));
+        Assert.Empty(page.FindAll(".sign-in"));
+    }
+
+    [Fact]
+    public async Task The_message_about_an_ended_session_does_not_undo_a_change_of_the_server()
+    {
+        UseAccount();
+        Backend.RequiresSession = true;
+        await Get<SyncService>().SyncNowAsync();
+        var layout = Render<MainLayout>();
+        var button = layout.WaitForElement(".sign-in-again");
+        var changed = new SyncSettings { ServerUrl = "https://sync.example", ApiKey = "other-key" };
+        Store.Settings = Store.Settings with { Sync = changed };
+
+        button.Click();
+
+        layout.WaitForAssertion(() => Assert.EndsWith("/settings", Get<NavigationManager>().Uri));
+        Assert.Equal(changed, Store.Settings.Sync);
     }
 
     [Fact]

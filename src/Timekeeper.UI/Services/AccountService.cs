@@ -26,12 +26,25 @@ public sealed class AccountService(HttpClient http, SettingsService settings, Na
         }
     }
 
-    /// <summary>Leaves the app; the backend returns to the settings page.</summary>
-    public async Task SignIn()
+    /// <summary>
+    /// Leaves the app; the backend returns to the settings page. False if the app does not use the server which provides it:
+    /// another tab may have changed the server since the button was shown, and the sign-in would undo that.
+    /// </summary>
+    public async Task<bool> SignInAsync()
     {
         var attempt = Guid.NewGuid();
-        await settings.UpdateAsync(s => s with { Sync = s.Sync with { SignInAttempt = attempt } });
-        navigation.NavigateTo($"{ApiRoutes.SignIn}?{ApiRoutes.SignInAttempt}={attempt}", forceLoad: true);
+        var isStarted = false;
+        await settings.UpdateAsync(s =>
+        {
+            isStarted = string.IsNullOrWhiteSpace(s.Sync.ServerUrl);
+            return isStarted ? s with { Sync = s.Sync with { SignInAttempt = attempt } } : s;
+        });
+        if (isStarted)
+        {
+            navigation.NavigateTo($"{ApiRoutes.SignIn}?{ApiRoutes.SignInAttempt}={attempt}", forceLoad: true);
+        }
+
+        return isStarted;
     }
 
     /// <summary>

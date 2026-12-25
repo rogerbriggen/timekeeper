@@ -99,7 +99,7 @@
             <div class="actions">
                 @if (CanSignIn)
                 {
-                    <button type="button" class="button sign-in" @onclick="Account.SignIn">@L["SignInMicrosoft"]</button>
+                    <button type="button" class="button sign-in" @onclick="SignInAsync">@L["SignInMicrosoft"]</button>
                 }
                 @if (settings.Sync.UseAccount)
                 {
@@ -214,6 +214,19 @@
 
         // A reload must not repeat the message.
         Navigation.NavigateTo("settings", replace: true);
+    }
+
+    private async Task SignInAsync()
+    {
+        if (!await Account.SignInAsync())
+        {
+            _settings = await Settings.GetAsync();
+            if (!_serverError)
+            {
+                _server = _settings.Sync.ServerUrl;
+                _changedElsewhere = true;
+            }
+        }
     }
 
     private async Task SignOutAsync()

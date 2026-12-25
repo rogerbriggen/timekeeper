@@ -24,7 +24,7 @@
         {
             <div class="banner" role="status">
                 <span>@L["SignInAgain"]</span>
-                <button type="button" class="button primary sign-in-again" @onclick="Account.SignIn">@L["SignIn"]</button>
+                <button type="button" class="button primary sign-in-again" @onclick="SignInAsync">@L["SignIn"]</button>
             </div>
         }
         @Body
@@ -43,6 +43,16 @@
         Sync.StateChanged += Refresh;
         Navigation.LocationChanged += OnLocationChanged;
         Sync.Start();
+    }
+
+    private async Task SignInAsync()
+    {
+        if (!await Account.SignInAsync())
+        {
+            // The message is out of date: the settings show the server which is used now, and the next sync removes it.
+            Sync.RequestSync();
+            Navigation.NavigateTo("settings");
+        }
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => Refresh();
