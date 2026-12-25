@@ -283,6 +283,7 @@ sequenceDiagram
     participant M as Entra ID
 
     U->>A: Sign in with Microsoft
+    A->>A: remember that a sign-in was started
     A->>S: GET /api/auth/signin
     S-->>A: redirect to Entra
     A->>M: sign-in page

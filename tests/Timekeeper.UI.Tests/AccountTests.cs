@@ -11,7 +11,18 @@ public sealed class AccountTests : AppContextBase
 {
     private static readonly SessionInfo SignedIn = new(true, true, "Test User");
 
+    /// <param name="result">The result with which the backend returns from a sign-in started by the app.</param>
     private IRenderedComponent<SettingsPage> Open(string? result = null)
+    {
+        if (result is not null)
+        {
+            Store.Settings = Store.Settings with { Sync = Store.Settings.Sync with { SignInStarted = true } };
+        }
+
+        return OpenLink(result);
+    }
+
+    private IRenderedComponent<SettingsPage> OpenLink(string? result)
     {
         Get<NavigationManager>().NavigateTo(result is null ? "settings" : $"settings?signin={result}");
         var page = Render<SettingsPage>();
@@ -39,7 +50,8 @@ public sealed class AccountTests : AppContextBase
 
         page.WaitForElement(".sign-in").Click();
 
-        Assert.EndsWith(ApiRoutes.SignIn, Get<NavigationManager>().Uri);
+        page.WaitForAssertion(() => Assert.EndsWith(ApiRoutes.SignIn, Get<NavigationManager>().Uri));
+        Assert.True(Store.Settings.Sync.SignInStarted);
         Assert.False(Store.Settings.Sync.UseAccount);
     }
 
@@ -77,6 +89,20 @@ public sealed class AccountTests : AppContextBase
         page.WaitForElement(".sign-out");
         Assert.Equal(new SyncSettings { Enabled = true, UseAccount = true }, Store.Settings.Sync);
         Assert.Equal("de", Store.Settings.Language);
+    }
+
+    [Fact]
+    public void A_foreign_link_does_not_complete_a_sign_in()
+    {
+        // The session still exists from before the change to another server.
+        var before = new SyncSettings { Enabled = true, ServerUrl = "https://sync.example", ApiKey = "test-key" };
+        Store.Settings = Store.Settings with { Sync = before };
+        Backend.Session = SignedIn;
+
+        var page = OpenLink("ok");
+
+        page.WaitForElement("[role=alert]");
+        Assert.Equal(before, Store.Settings.Sync);
     }
 
     [Fact]

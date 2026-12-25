@@ -82,6 +82,6 @@ A spreadsheet runs a CSV field as a formula if it starts with a character such a
 
 The API key is stored in the browser, where scripts of the app can read it. The session of the sign-in is in a cookie which they cannot read.
 
-- After a successful sign-in the app removes the stored API key from the device. A failed sign-in changes nothing.
+- After a successful sign-in the app removes the stored API key from the device. A failed sign-in changes nothing, and neither does a foreign link to the page which completes the sign-in.
 - To use the key again on the device, it has to be entered again. It stays valid on the server, for iPhone Shortcuts and other devices.
 - The key is not encrypted in the browser. The key for the encryption would have to be there as well, so this would hardly protect it.

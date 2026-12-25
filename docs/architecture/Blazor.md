@@ -175,6 +175,9 @@ because the key for that would have to be in the browser as well. With the Entra
 read: `AccountService` removes the API key as soon as the sign-in has succeeded. Without Entra, emptying the field in the settings
 removes it.
 
+The backend returns from the sign-in to `/settings?signin=ok`, but a foreign link can lead there too. `AccountService` therefore stores
+`SyncSettings.SignInStarted` before the app leaves, and accepts the result only with this mark and only once.
+
 ## Offline support and installation
 
 - `service-worker.published.js` stores all files of the app when it is installed and answers from this cache. Navigation always gets
