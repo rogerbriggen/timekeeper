@@ -131,16 +131,38 @@ public sealed class ServerChangeTests : AppContextBase
     }
 
     [Fact]
-    public void A_key_is_not_accepted_next_to_an_invalid_address()
+    public async Task Quick_inputs_do_not_confirm_an_address_which_was_not_shown_yet()
     {
         var page = Open(Server);
+        page.Find("input[name=sync-enabled]").Change(false);
+        var stored = new SyncSettings { ServerUrl = "https://other.example" };
+        Store.Settings = Store.Settings with { Sync = stored };
+        Store.SlowSettings = true;
 
-        page.Find("input[name=server]").Change("other.example");
+        var key = page.Find("input[name=api-key]").ChangeAsync("other-key");
+        var enable = page.Find("input[name=sync-enabled]").ChangeAsync(true);
+        await Task.WhenAll(key, enable);
+
+        Assert.Equal(stored, Store.Settings.Sync);
+        Assert.Equal(stored.ServerUrl, page.Find("input[name=server]").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData(Server, "other.example")]
+    [InlineData(null, "/")]
+    public void Access_is_not_accepted_next_to_an_invalid_address(string? before, string invalid)
+    {
+        var page = Open(before);
+        page.Find("input[name=sync-enabled]").Change(false);
+        var stored = Store.Settings.Sync;
+
+        page.Find("input[name=server]").Change(invalid);
         page.Find("input[name=api-key]").Change("other-key");
+        page.Find("input[name=sync-enabled]").Change(true);
 
-        Assert.Equal("test-key", Store.Settings.Sync.ApiKey);
+        Assert.Equal(stored, Store.Settings.Sync);
         Assert.NotEmpty(page.FindAll("[role=alert]"));
-        Assert.Equal("other.example", page.Find("input[name=server]").GetAttribute("value"));
+        Assert.Equal(invalid, page.Find("input[name=server]").GetAttribute("value"));
     }
 
     [Fact]

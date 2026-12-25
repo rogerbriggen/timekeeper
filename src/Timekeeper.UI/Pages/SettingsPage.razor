@@ -271,15 +271,19 @@
         _changedElsewhere = false;
         if (!_serverError)
         {
-            await SaveSyncAsync(ChangeServer);
+            var server = string.IsNullOrEmpty(_server) ? null : _server;
+            await SaveSyncAsync(s => ChangeServer(s, server));
+
+            // Another input can have replaced it in the meantime.
+            ShowStoredServer();
+            _changedElsewhere = false;
         }
     }
 
     // The key belongs to the previous server, and another one gets all entries. So nothing may be sent to it before
     // the user has turned on the sync again.
-    private SyncSettings ChangeServer(SyncSettings sync)
+    private SyncSettings ChangeServer(SyncSettings sync, string? server)
     {
-        var server = string.IsNullOrEmpty(_server) ? null : _server;
         if (IsSameServer(sync.ServerUrl, server))
         {
             return sync with { ServerUrl = server };
@@ -306,18 +310,31 @@
     private async Task GrantAccessAsync(Func<SyncSettings, SyncSettings> change)
     {
         var isShown = false;
-        await SaveSyncAsync(s => (isShown = IsSameServer(s.ServerUrl, _server)) ? change(s) : s);
-        _changedElsewhere = !isShown && !_serverError;
-        if (_changedElsewhere)
+        if (!_serverError)
         {
-            _server = _settings!.Sync.ServerUrl;
+            // Read before waiting: an earlier input can replace the address before this one is processed.
+            var shown = _server;
+            await SaveSyncAsync(s => (isShown = IsSameServer(s.ServerUrl, shown)) ? change(s) : s);
+            _changedElsewhere = !isShown;
         }
 
-        if (!isShown)
+        if (isShown)
         {
-            // The settings are unchanged, so only new elements discard what the user has entered.
-            _inputVersion++;
+            return;
         }
+
+        // The settings are unchanged, so only new elements discard what the user has entered.
+        _inputVersion++;
+        if (_changedElsewhere)
+        {
+            ShowStoredServer();
+        }
+    }
+
+    private void ShowStoredServer()
+    {
+        _server = _settings!.Sync.ServerUrl;
+        _serverError = false;
     }
 
     private async Task SaveSyncAsync(Func<SyncSettings, SyncSettings> change)
