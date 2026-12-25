@@ -128,7 +128,7 @@ After signing out, nobody expects that the app still exchanges data with the ser
 - A sign-in which was started before and is completed with Microsoft only afterwards does not turn the sync on again. It creates a new session, because the user has signed in once more. As long as a session exists, the settings show it and offer to sign out, also if the sync does not use it. In that case signing out ends only the session.
 - The entries stay on the device, and the app says so.
 - The API key is offered as another way. It is used only after the user has entered it and turned on the sync again.
-- Other open tabs follow with their next sync. What was set up in another tab since the sign-out there stays unchanged.
+- Other open tabs turn off the sync as well, before they would sync again. If the sync does not use the session, they show its end only when the settings are opened again; the access has ended nevertheless. What was set up in another tab since the sign-out there stays unchanged.
 - Without a connection to the server the sign-out fails with a message and changes nothing, because the session would continue to exist.
 
 ## Decision: change of the server address (2026-12-25)

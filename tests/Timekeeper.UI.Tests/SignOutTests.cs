@@ -136,7 +136,7 @@ public sealed class SignOutTests : AppContextBase
     public void A_session_which_the_sync_does_not_use_can_be_ended(bool withKey)
     {
         var before = withKey ? new SyncSettings { Enabled = true, ServerUrl = "https://sync.example", ApiKey = "other-key" } : new SyncSettings();
-        var page = Open(before);
+        var page = Open(before with { SignInAttempt = Guid.NewGuid() });
         page.WaitForAssertion(() => Assert.Contains("Test User", page.Find(".account").TextContent));
 
         page.Find(".sign-out").Click();

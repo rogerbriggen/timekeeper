@@ -124,7 +124,7 @@ flowchart LR
 | `EntryService` | All reading and changing of entries. Loads a period including its calculation, stores changes and requests a sync. |
 | `SettingsService` | Keeps the settings of this tab, saves changes one after the other, and reads them again before each sync. |
 | `SyncService` | Decides when to sync, prevents parallel runs and holds the status. It never throws into the UI. |
-| `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in, and turns the sync off with the sign-out. |
+| `AccountService` | Entra sign-in and sign-out, asks the server for the session. Removes the API key after the sign-in, and turns a sync with the account off with the sign-out. |
 | `ExportService` | Loads the data, translates the texts, calls an exporter and lets the host save the file. Reports whether the user has cancelled. |
 | `ToastService` | The current message; it disappears after 8 seconds. |
 
@@ -200,8 +200,8 @@ A change of the server address removes the id, so that a late result cannot undo
 tab has changed the server address in the meantime.
 
 The sign-out ends the session on the server first. Only then `AccountService` turns the sync off and removes the account, a stored API key
-and the id of a pending sign-in from the settings. If the settings do not use the account any more, they stay as they are, because
-another tab has changed them.
+and the id of a pending sign-in from the settings. If the settings do not use the account, only that id is removed, because
+the sync was set up independently of the session, maybe in another tab.
 
 ## Offline support and installation
 
