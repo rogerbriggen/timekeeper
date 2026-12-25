@@ -127,6 +127,7 @@
   <data name="SignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="SignSubtract" xml:space="preserve"><value>Subtract</value></data>
   <data name="SignedInAs" xml:space="preserve"><value>Signed in as {0}</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>You are signed out and synchronization is off. The entries stay on this device. To synchronize without signing in, enter the API key below and turn synchronization on again.</value></data>
   <data name="StampNow" xml:space="preserve"><value>Stamp now</value></data>
   <data name="Stamped" xml:space="preserve"><value>Timestamp {0} added.</value></data>
   <data name="StampedInactive" xml:space="preserve"><value>Inactive timestamp {0} added.</value></data>

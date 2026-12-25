@@ -101,7 +101,8 @@ Instead of entering the API key you can sign in with your Microsoft account. Reg
 
 Set the three settings above to the directory (tenant) id, the application (client) id and the object id of your user.
 Only this user can sign in, and gets the same data as the API key. The app then shows *Sign in with Microsoft* under
-*Settings*. The sign-in lasts 90 days.
+*Settings*. The sign-in lasts 90 days. *Sign out* ends it and turns the sync off on this device; your entries stay
+there. A sync which you have set up with the API key instead goes on.
 
 The API key works as before. iPhone shortcuts cannot use the sign-in and still need a key; `Timekeeper:StampApiKey` is enough for
 them, so with Entra you can leave `Timekeeper:ApiKey` empty. After a successful sign-in the app removes the API key from

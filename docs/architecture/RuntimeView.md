@@ -309,6 +309,10 @@ sequenceDiagram
 
 If the session ends after 90 days, the sync gets a 401. The app continues to work offline and shows a banner to sign in again.
 
+Signing out in the settings calls `POST /api/auth/signout`, which ends the session. If the sync uses it, the app then turns the sync off
+and removes a stored API key, while the entries stay on the device; a sync with the API key goes on. To sync again, the user signs in, or enters the API key and turns the sync on. If the server
+cannot be reached, nothing changes and the app says that the user is still signed in.
+
 ### Update of the app
 
 ```mermaid

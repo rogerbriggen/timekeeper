@@ -160,10 +160,18 @@ internal sealed class FakeBackend : HttpMessageHandler
 
     public SessionInfo Session { get; set; } = new(false, false, null);
 
+    public int SessionRequests { get; private set; }
+
+    /// <summary>The answer about the session waits for this task.</summary>
+    public Task SessionDelay { get; set; } = Task.CompletedTask;
+
+    /// <summary>The sign-out waits for this task.</summary>
+    public Task SignOutDelay { get; set; } = Task.CompletedTask;
+
     /// <summary>Rejects the sync if nobody is signed in, like a backend without an API key.</summary>
     public bool RequiresSession { get; set; }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (Unreachable)
         {
@@ -174,26 +182,29 @@ internal sealed class FakeBackend : HttpMessageHandler
         switch (request.RequestUri!.AbsolutePath)
         {
             case ApiRoutes.Session:
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                SessionRequests++;
+                await SessionDelay;
+                return new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = JsonContent.Create(Session, CoreJsonContext.Default.SessionInfo),
-                });
+                };
             case ApiRoutes.SignOut:
+                await SignOutDelay;
                 Session = Session with { IsSignedIn = false, Name = null };
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
         Requests++;
         LastRequestHadKey = request.Headers.Contains(ApiRoutes.ApiKeyHeader);
         if (RequiresSession && !Session.IsSignedIn)
         {
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized));
+            return new HttpResponseMessage(HttpStatusCode.Unauthorized);
         }
 
         var response = new SyncResponse(_dataset, false, Changes.Count, false, [.. Changes]);
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        return new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = JsonContent.Create(response, CoreJsonContext.Default.SyncResponse),
-        });
+        };
     }
 }

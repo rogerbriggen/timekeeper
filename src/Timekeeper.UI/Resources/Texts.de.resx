@@ -127,6 +127,7 @@
   <data name="SignOut" xml:space="preserve"><value>Abmelden</value></data>
   <data name="SignSubtract" xml:space="preserve"><value>Abziehen</value></data>
   <data name="SignedInAs" xml:space="preserve"><value>Angemeldet als {0}</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>Du bist abgemeldet, und die Synchronisation ist ausgeschaltet. Die Einträge bleiben auf diesem Gerät. Um ohne Anmeldung zu synchronisieren, gib unten den API-Schlüssel ein und schalte die Synchronisation wieder ein.</value></data>
   <data name="StampNow" xml:space="preserve"><value>Jetzt stempeln</value></data>
   <data name="Stamped" xml:space="preserve"><value>Zeitstempel {0} erfasst.</value></data>
   <data name="StampedInactive" xml:space="preserve"><value>Inaktiver Zeitstempel {0} erfasst.</value></data>

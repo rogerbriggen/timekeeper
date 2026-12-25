@@ -79,12 +79,20 @@
         {
             <p class="server-changed" role="status">@L["ServerChanged"]</p>
         }
-        @if (settings.Sync.UseAccount)
+        @if (_session is { IsSignedIn: true, Name: { Length: > 0 } name })
         {
-            <p class="account">@(_session is { IsSignedIn: true, Name: { Length: > 0 } name } ? L["SignedInAs", name] : L["AccountUsed"])</p>
+            <p class="account">@L["SignedInAs", name]</p>
         }
-        else
+        else if (settings.Sync.UseAccount)
         {
+            <p class="account">@L["AccountUsed"]</p>
+        }
+        @if (!settings.Sync.UseAccount)
+        {
+            @if (_signedOut && _session is { IsSignedIn: false } && settings.Sync is { Enabled: false, ApiKey: null })
+            {
+                <p class="signed-out" role="status">@L["SignedOut"]</p>
+            }
             <label>
                 <span>@L["ApiKey"]</span>
                 <input @key="_inputVersion" type="password" name="api-key" autocomplete="off" value="@settings.Sync.ApiKey" @onchange="SetKeyAsync" />
@@ -94,14 +102,14 @@
         {
             <p class="error" role="alert">@L[accountError]</p>
         }
-        @if (CanSignIn || settings.Sync.UseAccount)
+        @if (CanSignIn || CanSignOut)
         {
             <div class="actions">
                 @if (CanSignIn)
                 {
                     <button type="button" class="button sign-in" @onclick="SignInAsync">@L["SignInMicrosoft"]</button>
                 }
-                @if (settings.Sync.UseAccount)
+                @if (CanSignOut)
                 {
                     <button type="button" class="button sign-out" @onclick="SignOutAsync">@L["SignOut"]</button>
                 }
@@ -157,6 +165,7 @@
     private bool _serverError;
     private bool _accessRemoved;
     private bool _changedElsewhere;
+    private bool _signedOut;
     private int _inputVersion;
     private int _serverEdit;
     private int _sessionLoad;
@@ -172,6 +181,9 @@
     private bool CanSignIn => _session is { CanSignIn: true } session
         && string.IsNullOrWhiteSpace(_settings?.Sync.ServerUrl)
         && !(session.IsSignedIn && _settings is { Sync.UseAccount: true });
+
+    // A session can exist although the sync does not use it, for example after a change of the server. It must be possible to end it.
+    private bool CanSignOut => _settings is { Sync.UseAccount: true } || _session is { IsSignedIn: true };
 
     private string AddLink => Platform.AppUrl + "add";
 
@@ -212,7 +224,11 @@
             _accountError = "ErrorSignIn";
         }
 
-        await LoadSessionAsync();
+        // ShowSettings has already asked for it if the sign-in has changed the settings.
+        if (_sessionLoad == 0)
+        {
+            await LoadSessionAsync();
+        }
 
         // A reload must not repeat the message.
         Navigation.NavigateTo("settings", replace: true);
@@ -237,7 +253,9 @@
         try
         {
             await Account.SignOutAsync();
-            _settings = await Settings.GetAsync();
+            _signedOut = true;
+
+            // Always asked again: a request which has started before the sign-out may still answer with the ended session.
             await LoadSessionAsync();
             Sync.RequestSync();
         }
@@ -403,10 +421,18 @@
             }
         }
 
-        StateHasChanged();
+        // This page or another tab has signed in or out, or has chosen another server.
+        var accountChanged = shown.Sync.UseAccount != _settings.Sync.UseAccount;
+        if (accountChanged)
+        {
+            // The settings alone do not prove a sign-out, therefore the message waits until the backend confirms it.
+            _signedOut = shown.Sync.UseAccount && IsSameServer(shown.Sync.ServerUrl, _settings.Sync.ServerUrl);
+            _accountError = null;
+            _session = null;
+        }
 
-        // Another tab has signed in or out, or has chosen another server.
-        if (shown.Sync.UseAccount != _settings.Sync.UseAccount)
+        StateHasChanged();
+        if (accountChanged)
         {
             await LoadSessionAsync();
             StateHasChanged();
