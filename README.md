@@ -50,6 +50,25 @@ nothing changes.
 The image is built with the .NET SDK of its base image, which must be at least the version in [global.json](global.json). If the
 build reports that no compatible SDK was found, your local base image is too old: run `docker compose build --pull`.
 
+### Use the finished image
+
+GitHub builds an image for x64 from `main`, so the computer which runs it needs neither the source code nor the .NET SDK. It needs
+only [compose.yaml](compose.yaml), [compose.image.yaml](compose.image.yaml) and your `.env` file. Install and update it with:
+
+```powershell
+docker compose -f compose.yaml -f compose.image.yaml pull
+docker compose -f compose.yaml -f compose.image.yaml up -d --no-build
+```
+
+This takes the newest image. To stay on a certain one or to go back, set `TIMEKEEPER_IMAGE_TAG` to its tag, for example
+`2026-12-26-1a2b3c4`; the [package page](https://github.com/rogerbriggen/timekeeper/pkgs/container/timekeeper) lists them. Make a
+[backup](#backup-and-restore) before an update, because an older version may not work with a database which a newer one has changed.
+Together with the included Caddy, name `compose.image.yaml` last.
+
+The processor must support x86-64-v2, which .NET 11 requires.
+
+### HTTPS
+
 **HTTPS is required** for installation, offline use and the clipboard on every device except `localhost`. Put a reverse
 proxy with a certificate in front (for example Caddy, Traefik or nginx) and set `TIMEKEEPER_FORWARDED_HEADERS=true`.
 Or let the included Caddy do it, which gets a certificate for your public host name:
@@ -255,6 +274,13 @@ Unzip `timekeeper-server` and start it in that folder:
 $env:Timekeeper__ApiKey = "<at least 16 characters>"
 dotnet Timekeeper.Server.dll --urls http://localhost:5080
 ```
+
+After a successful build of `main`, the same workflow publishes the Docker image `ghcr.io/rogerbriggen/timekeeper` with the tags
+`latest` and `<date>-<commit>`. It also runs every Monday, so that the image gets the security updates of .NET and Linux without a
+change of the code. Pull requests only build and start the image. GitHub turns the weekly run off after 60 days without activity in
+the repository.
+
+The first time, the package is private. Set it to public once under *Package settings*, then it can be fetched without signing in.
 
 ## License
 

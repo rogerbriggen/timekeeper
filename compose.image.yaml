@@ -1,0 +1,6 @@
+# Uses the image which GitHub has built, instead of building it here:
+#   docker compose -f compose.yaml -f compose.image.yaml pull
+#   docker compose -f compose.yaml -f compose.image.yaml up -d --no-build
+services:
+  timekeeper:
+    image: ghcr.io/rogerbriggen/timekeeper:${TIMEKEEPER_IMAGE_TAG:-latest}

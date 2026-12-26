@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Weekly, so that the published image gets the security updates of its base image.
+    - cron: '25 4 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -69,3 +72,69 @@ jobs:
           name: timekeeper-web
           path: artifacts/web/wwwroot
           if-no-files-found: error
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The labels connect the package with this repository.
+      - name: Build image
+        run: >
+          docker build --pull --platform linux/amd64 -t timekeeper
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          --label "org.opencontainers.image.licenses=MIT"
+          .
+
+      - name: Check that the image provides server and app
+        run: |
+          docker run -d --name timekeeper -p 127.0.0.1:8080:8080 timekeeper
+          trap 'docker logs timekeeper' EXIT
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<title>Timekeeper</title>'
+
+      - name: Save image
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: docker save timekeeper | gzip > timekeeper-image.tar.gz
+
+      - name: Hand over image
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timekeeper-image
+          path: timekeeper-image.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  # A job of its own, so that nothing from the repository or from a package runs with the right to publish.
+  publish-image:
+    name: Publish Docker image
+    needs: [build, image]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: timekeeper-image
+
+      - name: Push image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
+          docker load -i timekeeper-image.tar.gz
+          docker tag timekeeper "$image:$tag"
+          docker tag timekeeper "$image:latest"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$tag"
+          docker push "$image:latest"
+          echo "Published \`$image:$tag\`, also as \`latest\`." >> "$GITHUB_STEP_SUMMARY"
