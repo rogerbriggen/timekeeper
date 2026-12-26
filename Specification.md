@@ -157,3 +157,12 @@ The API key and the entries must not reach another server without the user wanti
 - The user confirms the new server by setting up the access again and turning on the sync. Signing in with Microsoft does both, but only for the server of the app. While the sync is off, the settings say that it sends all entries of the device to the server.
 - The confirmation applies only to the address which the settings show. If another tab has changed it in the meantime, the app shows the new address and asks for the input again.
 - Another spelling with white space or a slash at the end is the same server.
+
+## Decision: finished Docker image (2026-12-26)
+
+The server should run on a NAS at home. Building the image there or copying it by hand is slow and is easily forgotten, and then the security updates of .NET are missing as well.
+
+- GitHub builds the image and publishes it in its container registry after a change of `main`, and once a week. It is public like the source code and contains no keys and no data.
+- Only a build whose tests have passed is published, and only from `main`. Pull requests never publish.
+- The image is built for x64 only.
+- The user decides when the server is updated. Each image keeps a tag of its own, so that it is possible to go back.
