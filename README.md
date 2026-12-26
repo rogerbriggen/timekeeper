@@ -61,7 +61,7 @@ docker compose -f compose.yaml -f compose.image.yaml up -d --no-build
 ```
 
 This takes the newest image. To stay on a certain one or to go back, set `TIMEKEEPER_IMAGE_TAG` to its tag, for example
-`2026-12-26-1a2b3c4`; the [package page](https://github.com/rogerbriggen/timekeeper/pkgs/container/timekeeper) lists them. Make a
+`2026-12-26-042530-1a2b3c4`; the [package page](https://github.com/rogerbriggen/timekeeper/pkgs/container/timekeeper) lists them. Make a
 [backup](#backup-and-restore) before an update, because an older version may not work with a database which a newer one has changed.
 Together with the included Caddy, name `compose.image.yaml` last.
 
@@ -276,9 +276,9 @@ dotnet Timekeeper.Server.dll --urls http://localhost:5080
 ```
 
 After a successful build of `main`, the same workflow publishes the Docker image `ghcr.io/rogerbriggen/timekeeper` with the tags
-`latest` and `<date>-<commit>`. It also runs every Monday, so that the image gets the security updates of .NET and Linux without a
-change of the code. Pull requests only build and start the image. GitHub turns the weekly run off after 60 days without activity in
-the repository.
+`latest` and `<date>-<time>-<commit>`. Running the build of an older commit again does not change `latest`. The workflow also runs
+every Monday, so that the image gets the security updates of .NET and Linux without a change of the code. Pull requests only build
+and start the image. GitHub turns the weekly run off after 60 days without activity in the repository.
 
 The first time, the package is private. Set it to public once under *Package settings*, then it can be fetched without signing in.
 
