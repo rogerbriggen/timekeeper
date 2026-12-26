@@ -5,6 +5,10 @@
 `Timekeeper.Server` is a single ASP.NET Core process with minimal APIs and EF Core. It has no background jobs and keeps no state in
 memory apart from caches, so it can be stopped at any time.
 
+It uses the workstation garbage collector instead of the server one, which is the default for ASP.NET Core and meant for many parallel
+requests. For one user the server needs less memory that way, which matters on a NAS, a small VM or App Service Free. The project file
+sets it; `DOTNET_gcServer=1` in the environment restores the default without a new build.
+
 ## Building blocks
 
 ```mermaid
