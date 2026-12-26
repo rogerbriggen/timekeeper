@@ -283,7 +283,7 @@ dotnet Timekeeper.Server.dll --urls http://localhost:5080
 ```
 
 After a successful build of `main`, the same workflow publishes the Docker image `ghcr.io/rogerbriggen/timekeeper` with the tags
-`latest` and `<date>-<time>-<commit>`. Running the build of an older commit again does not change `latest`. The workflow also runs
+`latest` and `<date>-<time>-<commit>`. Only the newest build changes `latest`, not an older one which is run again. The workflow also runs
 every Monday, so that the image gets the security updates of .NET and Linux without a change of the code. Pull requests only build
 and start the image. GitHub turns the weekly run off after 60 days without activity in the repository.
 
