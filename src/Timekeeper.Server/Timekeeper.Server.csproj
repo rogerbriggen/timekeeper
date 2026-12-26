@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <UserSecretsId>timekeeper-server</UserSecretsId>
+    <!-- The default of the web SDK is for many parallel requests. For one user it only needs more memory. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>
