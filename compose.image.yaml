@@ -1,6 +1,8 @@
 # Uses the image which GitHub has built, instead of building it here:
 #   docker compose -f compose.yaml -f compose.image.yaml pull
 #   docker compose -f compose.yaml -f compose.image.yaml up -d --no-build
+# "build" of compose.yaml stays in effect, therefore --no-build. Removing it here needs "!reset", which the older Docker Compose
+# of a NAS may not know.
 services:
   timekeeper:
     image: ghcr.io/rogerbriggen/timekeeper:${TIMEKEEPER_IMAGE_TAG:-latest}

@@ -63,7 +63,14 @@ docker compose -f compose.yaml -f compose.image.yaml up -d --no-build
 This takes the newest image. To stay on a certain one or to go back, set `TIMEKEEPER_IMAGE_TAG` to its tag, for example
 `2026-12-26-042530-1a2b3c4`; the [package page](https://github.com/rogerbriggen/timekeeper/pkgs/container/timekeeper) lists them. Make a
 [backup](#backup-and-restore) before an update, because an older version may not work with a database which a newer one has changed.
-Together with the included Caddy, name `compose.image.yaml` last.
+Always use `--no-build`, because `--build` would still build the image from the source code. With the included Caddy, which is described
+below, `compose.image.yaml` comes last:
+
+```powershell
+$env:TIMEKEEPER_HOST = "time.example.com"
+docker compose -f compose.yaml -f compose.https.yaml -f compose.image.yaml pull
+docker compose -f compose.yaml -f compose.https.yaml -f compose.image.yaml up -d --no-build
+```
 
 The processor must support x86-64-v2, which .NET 11 requires.
 
