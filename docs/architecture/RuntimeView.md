@@ -67,6 +67,7 @@ flowchart TB
 - `ASPNETCORE_FORWARDEDHEADERS_ENABLED` has to be on behind a proxy. Otherwise the server believes that it is called with HTTP,
   builds the wrong address for the return from Entra and does not tell browsers to use only HTTPS.
 - The volume also contains the keys which protect the sessions, so that they survive a new container.
+- [compose.image.yaml](../../compose.image.yaml) takes the finished image from the GitHub container registry instead of building it.
 - SQLite needs a real disk. Network shares, as in App Service and Container Apps, do not lock reliably.
 
 ### Option 3: Azure App Service with Azure SQL
